@@ -2518,6 +2518,22 @@ end
 -- log, available, or needs a higher level. The tooltip adds the giver and where.
 -- =============================================================
 local QROW_H = 42
+-- Sharpie's Leveling Guide (optional): a click on a quest row starts its upgrade run, which walks the quest's
+-- chain and goes back to the guide's chapter when the reward is handed in.
+local function GuideAPI()
+    local api = _G.SharpiesLevelingGuideAPI
+    if type(api) == "table" and type(api.StartUpgradeRun) == "function" then return api end
+end
+function Roadmap.CanGuideQuest() return GuideAPI() ~= nil end
+function Roadmap.GuideQuest(q)
+    local api = GuideAPI()
+    if not api or not q or not q.questID then return end
+    local name = q.link and GetItemInfo(q.link) or (q.info and q.info.name)
+    local itemID = q.link and tonumber(q.link:match("item:(%d+)"))
+    api.StartUpgradeRun(q.questID, name, itemID)
+    Roadmap:RefreshQuestPanel()
+end
+
 local function QuestRowTooltip(self)
     local q = self.Quest
     if not q then return end
@@ -2548,6 +2564,10 @@ local function QuestRowTooltip(self)
         if faction then GameTooltip:AddLine(string.format(L["Needs %s with %s."], standing, faction), 1, 0.5, 0.25, true) end
     end
     if q.choices and q.choices > 1 then GameTooltip:AddLine(string.format(L["Pick this one of the %d rewards."], q.choices), 0.4, 1, 0.4) end
+    if Roadmap.CanGuideQuest() then
+        GameTooltip:AddLine(" ")
+        GameTooltip:AddLine(L["Click: Sharpie's Leveling Guide takes you through this quest and the ones before it."], 0.5, 0.8, 1, true)
+    end
     GameTooltip:Show()
 end
 
@@ -2601,7 +2621,8 @@ function Roadmap:RefreshQuestPanel()
             row:SetScript("OnEnter", QuestRowTooltip)
             row:SetScript("OnLeave", GameTooltip_Hide)
             row:SetScript("OnClick", function(self)
-                if IsModifiedClick("CHATLINK") and self.Quest and ChatEdit_InsertLink then ChatEdit_InsertLink(self.Quest.link) end
+                if IsModifiedClick("CHATLINK") and self.Quest and ChatEdit_InsertLink then ChatEdit_InsertLink(self.Quest.link)
+                elseif self.Quest then Roadmap.GuideQuest(self.Quest) end
             end)
             qp.Rows[i] = row
         end
@@ -2628,7 +2649,12 @@ function Roadmap:RefreshQuestPanel()
             preFirst, preSteps = Roadmap.QuestiePrereqs(q.questID)
             repFaction, repStanding = Roadmap.QuestieRepShort(q.questID)
         end
-        if chained and q.addedToChain then
+        local api = GuideAPI()
+        local guiding = api and api.GetUpgradeRun and api.GetUpgradeRun() == q.questID
+        if guiding then
+            row.Status:SetText("|cff7fd8ff" .. L["In your guide"] .. "|r")
+            row:SetBackdropBorderColor(0.5, 0.85, 1, 0.7)
+        elseif chained and q.addedToChain then
             row.Status:SetText("|cffffd100" .. L["In your chain set"] .. "|r")
             row:SetBackdropBorderColor(1, 0.82, 0, 0.7)
         elseif q.inLog then

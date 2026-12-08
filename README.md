@@ -1,6 +1,6 @@
 # Roadmap Plugin for Sharpie's Gear Judge (SGJ)
 
-**Version 3.4.2** | Requires **Sharpie's Gear Judge** | Works on **WoW Forever**, **Classic Era** and **TBC Anniversary**
+**Version 3.5.0** | Requires **Sharpie's Gear Judge** | Works on **WoW Forever**, **Classic Era** and **TBC Anniversary**
 
 **Roadmap** is a progression planning tool for **Sharpie's Gear Judge**. It scans every dungeon, plus the quest rewards in every zone, to build a personalized "Upgrade Leaderboard" showing which dungeons and quest zones offer the biggest power gains for your character.
 
@@ -19,11 +19,12 @@
 * **Quest list:** click a quest zone to see its quests in place of your character model: each quest's best reward and gain ("best of N" for a choose-one quest), its level and chain step, and whether it's in your log, available now, or at a later level. Hover for the quest giver and where to find them (WoW Forever).
 * **World Quests:** each zone gets its own "Quests" row in the leaderboard (for example "Elwynn Forest Quests"), including class, profession and event quests.
 * **Dungeon Quests:** rewards from a dungeon's quests sit in that dungeon's row next to its boss loot, marked "Quest:".
-* On WoW Forever, about 2,270 equippable quest rewards are included, among them Mount Hyjal and the quests for the five new Forever dungeons. Each counts from the level its quest can be picked up, not the lower level printed on the item.
+* On WoW Forever, about 2,270 equippable quest rewards are included, among them Mount Hyjal and the quests for the new Forever dungeons. Each counts from the level its quest can be picked up, not the lower level printed on the item.
 * **Only quests you can get:** rewards from the other faction's quests, other classes' quests and other races' quests are hidden. For example, Zephras Isle and the rest of the Skyborne starting chain only show for Skyborne characters.
 * **Holiday quests only during the event:** Darkmoon Faire, Lunar Festival, Midsummer and Scourge Invasion rows show while the event runs (from the in-game calendar).
 * **PvP Quests:** Alterac Valley quest rewards have their own checkbox, off by default.
 * **QuestieDB companion (optional, WoW Forever):** with the free QuestieDB addon installed, the quest list shows which rewards need earlier quests or reputation first, names the quest to start with, and hides quests locked out by one you already did.
+* **Guide me (WoW Forever, with Sharpie's Leveling Guide):** click a quest in the list and the guide walks you to the first quest of its chain, through each quest to the reward, and then back to your chapter.
 * **Quest chains:** the Epic Quests and Legendary Quests rows are marked "(quest chains)".
 * **Profession quests only with the profession:** rows like "Fishing Quests" show only for characters who have that profession.
 * **Only quests you haven't done:** rewards from quests this character has already turned in are left out.

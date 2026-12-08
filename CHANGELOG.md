@@ -1,5 +1,12 @@
 # Sharpie's Gear Judge [Roadmap] - Version History
 
+## 🚀 v3.5.0
+
+### 🧭 Guide Me (WoW Forever)
+- Click a quest in the Quests tab and Sharpie's Leveling Guide takes you there: to the first quest of its chain, through each quest, and to the reward. Then it goes back to the chapter you were on.
+- The quest you're being guided to shows "In your guide".
+- Needs Sharpie's Leveling Guide. With QuestieDB installed, the earlier quests of the chain are included.
+
 ## 🚀 v3.4.2
 
 ### ✨ Dungeon Loot (WoW Forever)
