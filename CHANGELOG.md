@@ -1,5 +1,11 @@
 # Sharpie's Gear Judge [Roadmap] - Version History
 
+## 🚀 v3.5.1
+
+### 🐛 Fixes
+- Level range: quest rewards from quests well above the range no longer show. A reward is skipped when its quest can't be picked up by the top of the range, or is more than 3 levels above it (holiday and profession quests excepted).
+- Moving the level bar or ticking Filter by Level clears the old results, so the list no longer looks unchanged until you press Calculate again.
+
 ## 🚀 v3.5.0
 
 ### 🧭 Guide Me (WoW Forever)

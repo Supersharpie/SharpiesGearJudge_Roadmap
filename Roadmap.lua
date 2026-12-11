@@ -655,11 +655,25 @@ function Roadmap:CreateLevelRangeSlider(parent, width)
         if n == 1 then count:SetText(string.format(L["%d dungeon to check"], n)) else count:SetText(string.format(L["%d dungeons to check"], n)) end
     end
 
+    -- A new range makes the last results stale: clear them so the list asks for a new Calculate.
+    function holder:ClearResults()
+        if Roadmap.HasScanned or Roadmap.Scanning then
+            Roadmap:AbortScan(); Roadmap.ZoneRankings = {}; Roadmap.HasScanned = false; Roadmap:UpdateSidebar()
+        end
+    end
+
+    local function SetRange(lo, hi)
+        local oldLo, oldHi = Roadmap:GetLevelRange()
+        Roadmap:SetLevelRange(lo, hi)
+        local newLo, newHi = Roadmap:GetLevelRange()
+        if newLo ~= oldLo or newHi ~= oldHi then holder:ClearResults() end
+        holder:Refresh()
+    end
+
     local function MoveThumb(which, v)
         local lo, hi = Roadmap:GetLevelRange()
-        if which == 1 then Roadmap:SetLevelRange(v, math.max(hi, v))
-        else Roadmap:SetLevelRange(math.min(lo, v), v) end
-        holder:Refresh()
+        if which == 1 then SetRange(v, math.max(hi, v))
+        else SetRange(math.min(lo, v), v) end
     end
 
     for i = 1, 2 do
@@ -683,7 +697,7 @@ function Roadmap:CreateLevelRangeSlider(parent, width)
 
     track:SetScript("OnClick", function(self, button)
         if button == "RightButton" then
-            Roadmap:SetLevelRange(1, UnitLevel("player")); holder:Refresh(); return
+            SetRange(1, UnitLevel("player")); return
         end
         local v = ValueAtCursor()
         local lo, hi = Roadmap:GetLevelRange()
@@ -966,7 +980,7 @@ function Roadmap.InitView(parent)
     -- 5. Level range
     local levelRange
     local lvlCheck = MakeCheck(LC, "SGJ_RoadmapLevelFilter", L["Filter by Level"], Roadmap.UseLevelFilter, function(self)
-        Roadmap.UseLevelFilter = self:GetChecked(); levelRange:Refresh()
+        Roadmap.UseLevelFilter = self:GetChecked(); levelRange:ClearResults(); levelRange:Refresh()
     end)
     lvlCheck:SetPoint("TOPLEFT", lastDrop, "BOTTOMLEFT", 16, -4)
     levelRange = Roadmap:CreateLevelRangeSlider(LC, LEFT_W - 24)
@@ -2317,6 +2331,8 @@ function Roadmap:ScanZoneData(zoneKey, applySmartFilter, missOut)
     local raceBlocked = zoneMeta and zoneMeta.race and select(2, UnitRace("player")) ~= zoneMeta.race
     -- Quest zones ("<Zone> Quests" rows) also get a per-quest list, a set score and counts.
     local isQuestRow = zoneMeta and IsWorldQuestZone(zoneKey, zoneMeta) or false
+    -- Holiday and profession rows list their quests at 60, but any level can do them.
+    local questLevelExempt = HOLIDAY_ROWS[zoneKey] or ProfessionOfRow(zoneKey)
     local hiddenDone, hiddenOther, choiceTotal = {}, {}, {}
 
     for itemID, info in pairs(lootTable) do
@@ -2330,6 +2346,12 @@ function Roadmap:ScanZoneData(zoneKey, applySmartFilter, missOut)
         end
         local allowed = not raceBlocked
         if applySmartFilter and info.reqLevel and info.reqLevel > maxLvl then allowed = false end
+        -- Quest rewards often need a lower level than their quest: skip quests that can't be
+        -- picked up by the top of the range, or that are more than 3 levels above it (red).
+        if applySmartFilter and allowed and info.questID and not questLevelExempt then
+            local qi = SGJ.QuestInfo and SGJ.QuestInfo[info.questID]
+            if qi and ((qi.req and qi.req > maxLvl) or (qi.level and qi.level > maxLvl + 3)) then allowed = false end
+        end
         -- Quest rewards: side = one faction's quest, class = a class quest.
         if info.side and info.side ~= playerFaction then allowed = false end
         if info.class and info.class ~= playerClass then allowed = false end
