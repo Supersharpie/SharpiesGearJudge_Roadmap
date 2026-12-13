@@ -99,6 +99,27 @@ local function HasProfession(name)
     end
     return false
 end
+-- Skill in a profession (nil when the character doesn't have it).
+local function ProfessionRank(name)
+    local id = PROFESSION_SKILL[name]
+    if GetProfessions and GetProfessionInfo then
+        local ok, p1, p2, p3, p4, p5, p6 = pcall(GetProfessions)
+        if ok then
+            for _, idx in pairs({ p1, p2, p3, p4, p5, p6 }) do
+                local ok2, _, _, rank, _, _, _, skillLine = pcall(GetProfessionInfo, idx)
+                if ok2 and skillLine == id then return tonumber(rank) or 0 end
+            end
+        end
+    end
+    if GetNumSkillLines and GetSkillLineInfo then
+        local want = { [name:lower()] = true, [tostring(L[name] or name):lower()] = true }
+        for i = 1, tonumber(GetNumSkillLines()) or 0 do
+            local skill, _, _, rank = GetSkillLineInfo(i)
+            if type(skill) == "string" and want[skill:lower()] then return tonumber(rank) or 0 end
+        end
+    end
+    return nil
+end
 
 -- Holiday quest rows only show while the event runs, read from the in-game calendar
 -- (client Holidays IDs; the Scourge Invasion has none, so it's matched by the event's title).
@@ -313,7 +334,7 @@ end
 
 -- Shared with the Zone Quests window (ZoneQuests.lua).
 Roadmap.QuestDone, Roadmap.OnQuest, Roadmap.QuestLockedOut = QuestDone, OnQuest, QuestLockedOut
-Roadmap.HasProfession, Roadmap.ProfessionSkill = HasProfession, PROFESSION_SKILL
+Roadmap.HasProfession, Roadmap.ProfessionSkill, Roadmap.ProfessionRank = HasProfession, PROFESSION_SKILL, ProfessionRank
 
 local _, _, _, interfaceVersion = GetBuildInfo()
 Roadmap.IsEra = (SGJ.IsEra or SGJ.IsForever)
@@ -466,7 +487,7 @@ Roadmap.UseLevelFilter = true
 Roadmap.LevelFloor = nil   -- loaded from SharpiesGearJudgeDB.RoadmapLevelFloor on first use (default 1)
 Roadmap.LevelCeiling = nil -- nil = follow the player's level
 Roadmap.ShowHeroic = false
-Roadmap.ChainMode = false
+Roadmap.ChainMode = false -- measuring against the planned set (View.lua: UpdateMode). The Lab reads this.
 Roadmap.ShowBadges = true
 -- What a scan includes; saved in SharpiesGearJudgeDB.RoadmapSources (all on by default).
 Roadmap.Sources = nil
@@ -474,7 +495,12 @@ Roadmap.SortByEfficiency = false
 Roadmap.FocusStat = nil
 Roadmap.SelectedZone = nil
 Roadmap.OverrideSpec = nil 
-Roadmap.ScanResults = {}
+Roadmap.ScanResults = {}  -- the open dungeon's upgrades by slot (The Lab reads these)
+Roadmap.AllResults = {}   -- every scanned zone's upgrades by slot (the By slot table)
+Roadmap.OpenSlots = {}    -- slots opened with "Show all" in the table
+Roadmap.View = "slots"    -- "slots" | "chain" | "set"; saved in SharpiesGearJudgeDB.RoadmapView
+Roadmap.Plan = {}         -- the planned set, by slot: { link, boss, questID, ... }; only slots that differ from your gear
+Roadmap.ModeCache = {}    -- results by ChainMode: one scan against your gear, one against the planned set
 Roadmap.BestIndices = {} 
 Roadmap.MissingItems = {} 
 Roadmap.ZoneRankings = {} 
@@ -490,6 +516,22 @@ Roadmap.RealGearStats = {}
 local function SetCheckLabel(btn, text)
     if btn.Text then btn.Text:SetText(text)
     else local g = _G[btn:GetName().."Text"]; if g then g:SetText(text) end end
+end
+
+-- A scan setting changed: drop the results so the lists ask for a new Calculate.
+function Roadmap:ClearResults()
+    Roadmap:AbortScan()
+    Roadmap.ZoneRankings = {}; Roadmap.AllResults = {}
+    Roadmap.HasScanned = false; Roadmap.ResultsStale = false
+    Roadmap.ModeCache = {}
+    Roadmap:UpdateSidebar()
+    Roadmap:RefreshUI()
+end
+
+-- The results no longer match your gear, level, focus or chain set: say so, but keep them.
+function Roadmap:MarkStale()
+    if next(Roadmap.AllResults) then Roadmap.ResultsStale = true end
+    for _, c in pairs(Roadmap.ModeCache) do c.ResultsStale = true end
 end
 
 -- [[ LEVEL RANGE: floor/ceiling for the dungeon list ]]
@@ -525,6 +567,18 @@ function Roadmap:GetSources()
             worldQuests   = not (saved and saved.worldQuests == false),
             pvpQuests     = (saved and saved.pvpQuests == true) or false,  -- battleground quests: off unless chosen
         }
+        -- Random-suffix gear to buy: Forever only, so Era and TBC count no extra source
+        if ns.SuffixTrees then Roadmap.Sources.suffixGreens = not (saved and saved.suffixGreens == false) end
+        -- Vendor gear (D7_Vendors_Forever.lua); "only what I can buy now" is off unless chosen
+        if ns.VendorNPC then
+            Roadmap.Sources.vendors = not (saved and saved.vendors == false)
+            Roadmap.Sources.vendorsNow = (saved and saved.vendorsNow == true) or false
+        end
+        -- Crafted gear (D8_Crafted_Forever.lua); "only my professions" is off unless chosen
+        if ns.CraftRecipe then
+            Roadmap.Sources.crafted = not (saved and saved.crafted == false)
+            Roadmap.Sources.craftedMine = (saved and saved.craftedMine == true) or false
+        end
     end
     return Roadmap.Sources
 end
@@ -539,6 +593,10 @@ end
 
 -- "<Zone> Quests" rows hold world quest rewards; a row marked dungeon = true holds
 -- the quest rewards of a raid or dungeon that has no loot row of its own.
+-- Levels past the top of the level range a dungeon may start at and still be checked.
+local DUNGEON_AHEAD = 7
+Roadmap.DUNGEON_AHEAD = DUNGEON_AHEAD
+
 local function IsWorldQuestZone(zoneKey, meta)
     if meta.dungeon then return false end
     return meta.world or (string.sub(zoneKey, -7) == " Quests")
@@ -546,7 +604,7 @@ end
 
 -- Whether an item passes the source checkboxes (world quest rows are checked per zone).
 local function ItemSourceAllowed(zoneKey, meta, info)
-    if not meta or IsWorldQuestZone(zoneKey, meta) or zoneKey == "Geras_Badges" then return true end
+    if not meta or meta.suffix or meta.vendor or meta.crafted or IsWorldQuestZone(zoneKey, meta) or zoneKey == "Geras_Badges" then return true end
     local src = Roadmap:GetSources()
     if info.questID then return src.dungeonQuests end
     return src.dungeonLoot
@@ -572,12 +630,18 @@ function Roadmap:GetZonesToScan()
                 end
             end
 
-            local levelMatch = (not Roadmap.UseLevelFilter) or (meta.min >= minLvl and meta.min <= maxLvl)
+            -- The Auction House row spans every level; its items are filtered by level in the scan.
+            -- Dungeons look ahead (DUNGEON_AHEAD): at 10 you plan for Ragefire (13) and Deadmines (17).
+            local top = IsWorldQuestZone(zoneKey, meta) and maxLvl or (maxLvl + DUNGEON_AHEAD)
+            local levelMatch = meta.suffix or meta.vendor or meta.crafted or (not Roadmap.UseLevelFilter) or (meta.min >= minLvl and meta.min <= top)
             local phaseMatch = Roadmap.IsEra or (not meta.phase) or (meta.phase <= Roadmap:GetContentPhase())
 
             local src = Roadmap:GetSources()
             local sourceMatch
             if isBadgeKey then sourceMatch = true
+            elseif meta.suffix then sourceMatch = src.suffixGreens
+            elseif meta.vendor then sourceMatch = src.vendors
+            elseif meta.crafted then sourceMatch = src.crafted
             elseif PVP_ROWS[zoneKey] then sourceMatch = src.pvpQuests
             elseif IsWorldQuestZone(zoneKey, meta) then sourceMatch = src.worldQuests
             elseif meta.dungeon then sourceMatch = src.dungeonQuests
@@ -657,9 +721,7 @@ function Roadmap:CreateLevelRangeSlider(parent, width)
 
     -- A new range makes the last results stale: clear them so the list asks for a new Calculate.
     function holder:ClearResults()
-        if Roadmap.HasScanned or Roadmap.Scanning then
-            Roadmap:AbortScan(); Roadmap.ZoneRankings = {}; Roadmap.HasScanned = false; Roadmap:UpdateSidebar()
-        end
+        if Roadmap.HasScanned or Roadmap.Scanning then Roadmap:ClearResults() end
     end
 
     local function SetRange(lo, hi)
@@ -725,10 +787,7 @@ function Roadmap:GetContentPhase()
     return 1
 end
 
-function Roadmap:InitContentPhaseDropDown(parent, anchorFrame)
-    local phaseDrop = CreateFrame("Frame", "SGJ_RoadmapPhaseDropDown", parent, "UIDropDownMenuTemplate")
-    phaseDrop:SetPoint("TOPLEFT", anchorFrame, "BOTTOMLEFT", 0, 5)
-    UIDropDownMenu_SetWidth(phaseDrop, 150)
+function Roadmap:InitContentPhaseDropDown(parent, width)
     local phases = {
         { val = 1, text = "P1: Kara / Gruul" },
         { val = 2, text = "P2: SSC / TK" },
@@ -736,7 +795,8 @@ function Roadmap:InitContentPhaseDropDown(parent, anchorFrame)
         { val = 4, text = "P4: Zul'Aman" },
         { val = 5, text = "P5: Sunwell / MgT" },
     }
-    UIDropDownMenu_Initialize(phaseDrop, function(self, level)
+    local phaseDrop
+    phaseDrop = Roadmap.UI.Drop(parent, "SGJ_RoadmapPhaseDropDown", width, function(self, level)
         local info = UIDropDownMenu_CreateInfo()
         for _, p in ipairs(phases) do
             info.text = L[p.text]; info.value = p.val
@@ -744,8 +804,8 @@ function Roadmap:InitContentPhaseDropDown(parent, anchorFrame)
             info.func = function()
                 if not SGJ_Settings then SGJ_Settings = {} end
                 SGJ_Settings.ContentPhase = p.val
-                UIDropDownMenu_SetText(phaseDrop, string.format(L["Phase: %s"], L[p.text]))
-                Roadmap.ZoneRankings = {}
+                phaseDrop:SetLabel(string.format(L["Phase: %s"], L[p.text]))
+                Roadmap:ClearResults()
                 if MSC and MSC.BuildGemOptionsForPhase then
                     MSC:BuildGemOptionsForPhase(p.val)
                     if MSC.BumpScoringRevision then MSC:BumpScoringRevision() end
@@ -758,13 +818,15 @@ function Roadmap:InitContentPhaseDropDown(parent, anchorFrame)
     local cur = Roadmap:GetContentPhase()
     local label = L["Phase: P1"]
     for _, p in ipairs(phases) do if p.val == cur then label = string.format(L["Phase: %s"], L[p.text]) break end end
-    UIDropDownMenu_SetText(phaseDrop, label)
-    parent.PhaseDropDown = phaseDrop
+    phaseDrop:SetLabel(label)
+    return phaseDrop
 end
 
--- Layout: scan settings (left) | character and gear slots (centre) | dungeon leaderboard (right)
-local LEFT_W, RIGHT_W = 190, 210
-local SLOT_SIZE, SLOT_TOP, SLOT_STEP = 37, -56, 54
+-- Layout: filters and the view switch across the top; below them the upgrade table or the
+-- character (centre), the leaderboard (left, not in the By slot view) and the details (right).
+local WIDTH, BAR_H, SIDE_W, DETAIL_W = 830, 106, 210, 214
+local SLOT_SIZE, SLOT_TOP, SLOT_STEP = 37, -12, 55
+local MODEL_W = 340 -- My Set: the model; the list of planned items beside it
 
 local function AddTooltip(frame, title, ...)
     local lines = { ... }
@@ -784,32 +846,258 @@ local function MakeCheck(parent, name, label, checked, onClick)
     return cb
 end
 
+-- =============================================================
+-- FLAT CONTROLS (shared with View.lua)
+-- =============================================================
+local UI = { TC = TC, THex = THex, AddTooltip = AddTooltip, SLOTS = SLOTS, SLOT_NAME = {}, WIDTH = WIDTH, SIDE_W = SIDE_W, DETAIL_W = DETAIL_W, MODEL_W = MODEL_W }
+for _, s in ipairs(SLOTS) do UI.SLOT_NAME[s.id] = s.name end
+Roadmap.UI = UI
+
+-- accent: the tab's main button. SetOn lights a button that is one of a set.
+function UI.Button(parent, w, h, text, accent)
+    local b = CreateFrame("Button", nil, parent, "BackdropTemplate")
+    b:SetSize(w, h)
+    b:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
+    local hl = b:CreateTexture(nil, "HIGHLIGHT"); hl:SetAllPoints(); hl:SetColorTexture(1, 1, 1, 0.08)
+    b.Text = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    b.Text:SetPoint("LEFT", 6, 0); b.Text:SetPoint("RIGHT", -6, 0); b.Text:SetWordWrap(false)
+    function b:SetLabel(t) self.Text:SetText(t) end
+    function b:SetOn(on)
+        self:SetBackdropColor(TC("Panel", 0.08, 0.08, 0.08, 0.85))
+        if on then
+            local r, g, bl = TC("Accent", 1, 0.82, 0)
+            self:SetBackdropBorderColor(r, g, bl, 0.7); self.Text:SetTextColor(r, g, bl)
+        else
+            self:SetBackdropBorderColor(1, 1, 1, 0.18); self.Text:SetTextColor(TC("Text", 0.92, 0.92, 0.92))
+        end
+    end
+    b:SetOn(accent); b:SetLabel(text or "")
+    return b
+end
+
+-- A flat button that opens a menu; init fills it (UIDropDownMenu_AddButton).
+function UI.Drop(parent, name, w, init)
+    local b = UI.Button(parent, w, 24, "")
+    b.Text:SetJustifyH("LEFT"); b.Text:SetPoint("RIGHT", -20, 0)
+    local arrow = b:CreateTexture(nil, "OVERLAY"); arrow:SetSize(14, 14); arrow:SetPoint("RIGHT", -4, 0)
+    arrow:SetTexture("Interface\\ChatFrame\\ChatFrameExpandArrow"); arrow:SetRotation(-math.pi / 2)
+    if SGJ.Theme then arrow:SetDesaturated(true); arrow:SetVertexColor(TC("Accent", 1, 0.82, 0)) end -- 3.6.0: arrow in the accent colour
+    local menu = CreateFrame("Frame", name, parent, "UIDropDownMenuTemplate")
+    UIDropDownMenu_Initialize(menu, init, "MENU")
+    b:SetScript("OnClick", function(self) ToggleDropDownMenu(1, nil, menu, self, 0, 0) end)
+    b.Menu = menu
+    return b
+end
+
+-- The Sources menu: what a scan includes.
+local function SourceOptions()
+    local opts = {
+        { key = "dungeonLoot",   label = "Dungeon Loot",   tip = L["Include items that drop from dungeon bosses and trash."] },
+        { key = "dungeonQuests", label = "Dungeon Quests", tip = L["Include rewards from quests for a dungeon or raid."] .. " " .. L["Listed in that dungeon's row, marked \"Quest:\"."] },
+        { key = "worldQuests",   label = "World Quests",   tip = L["Include rewards from quests out in the world."] .. " " .. L["Each zone has its own \"Quests\" row in the leaderboard."] },
+        { key = "pvpQuests",     label = "PvP Quests",     tip = L["Include rewards from battleground quests (Alterac Valley)."] .. " " .. L["Off by default: most of these need many battleground games."] },
+    }
+    -- Random-suffix gear ("of the Bear"): WoW Forever only (D6_Suffix_Forever.lua)
+    if ns.SuffixTrees then
+        table.insert(opts, { key = "suffixGreens", label = "Random-Suffix Greens", tip = L["Include random-suffix gear (\"of the Bear\", \"of the Eagle\" ...) you can buy on the Auction House. Every suffix that beats your gear gets its own row."] .. " " .. L["Listed in the \"Auction House\" row of the leaderboard."] })
+    end
+    -- Vendor and reputation gear: WoW Forever only (D7_Vendors_Forever.lua)
+    if ns.VendorNPC then
+        table.insert(opts, { key = "vendors", label = "Vendors and Reputation", tip = L["Include gear sold by vendors, such as reputation quartermasters, with its price and the reputation it needs."] .. " " .. L["Listed in the \"Vendors\" row of the leaderboard."] })
+        table.insert(opts, { key = "vendorsNow", label = "Only Gear I Can Buy Now", tip = L["Leave out vendor gear that needs more reputation or a higher PvP rank than you have."] })
+    end
+    -- Crafted gear: WoW Forever only (D8_Crafted_Forever.lua)
+    if ns.CraftRecipe then
+        table.insert(opts, { key = "crafted", label = "Crafted Gear", tip = L["Include gear made with a profession, with the skill it needs and where to learn it. Gear that binds when made only shows if you have the profession."] .. " " .. L["Listed in the \"Crafted\" row of the leaderboard."] })
+        table.insert(opts, { key = "craftedMine", label = "Only My Professions", tip = L["Leave out crafted gear from professions you don't have."] })
+    end
+    if not Roadmap.IsEra then
+        table.insert(opts, { flag = "ShowHeroic", label = "Heroic Only" })
+        table.insert(opts, { flag = "ShowBadges", label = "Include Badges" })
+        table.insert(opts, { flag = "SortByEfficiency", label = "Sort by Efficiency", tip = L["Sorts badge items by Score gained per Badge spent."] })
+    end
+    return opts
+end
+
 function Roadmap.InitView(parent)
     local f = CreateFrame("Frame", "SGJ_RoadmapFrame", parent)
     f:SetAllPoints(); f:Hide()
-
-    -- ==========================================
-    -- COLUMNS
-    -- ==========================================
-    f.LeftCol = CreateFrame("Frame", nil, f)
-    f.LeftCol:SetPoint("TOPLEFT"); f.LeftCol:SetPoint("BOTTOMLEFT"); f.LeftCol:SetWidth(LEFT_W)
-    f.RightCol = CreateFrame("Frame", nil, f)
-    f.RightCol:SetPoint("TOPRIGHT"); f.RightCol:SetPoint("BOTTOMRIGHT"); f.RightCol:SetWidth(RIGHT_W)
-    f.Center = CreateFrame("Frame", nil, f)
-    f.Center:SetPoint("TOPLEFT", f.LeftCol, "TOPRIGHT"); f.Center:SetPoint("BOTTOMRIGHT", f.RightCol, "BOTTOMLEFT")
-
-    for _, col in ipairs({ f.LeftCol, f.RightCol }) do
-        local shade = col:CreateTexture(nil, "BACKGROUND"); shade:SetAllPoints(); shade:SetColorTexture(TC("Panel", 0, 0, 0, 0.25))
+    Roadmap:LoadView()
+    if Roadmap.IsEra then
+        -- Classic Era and Forever: no Heroic or badge systems
+        Roadmap.ShowHeroic = false
+        Roadmap.ShowBadges = false
     end
-    local function Divider(col, side)
-        local t = col:CreateTexture(nil, "BORDER"); t:SetColorTexture(TC("Edge", 1, 1, 1, 0.08)); t:SetWidth(1)
-        t:SetPoint("TOP" .. side, 0, 0); t:SetPoint("BOTTOM" .. side, 0, 0)
-    end
-    Divider(f.LeftCol, "RIGHT"); Divider(f.RightCol, "LEFT")
 
     -- ==========================================
-    -- CENTRE: CHARACTER MODEL
+    -- FRAMES
     -- ==========================================
+    f.Bar = CreateFrame("Frame", nil, f)
+    f.Bar:SetPoint("TOPLEFT"); f.Bar:SetPoint("TOPRIGHT"); f.Bar:SetHeight(BAR_H)
+    local edge = f.Bar:CreateTexture(nil, "BORDER"); edge:SetColorTexture(TC("Edge", 1, 1, 1, 0.08)); edge:SetHeight(1)
+    edge:SetPoint("BOTTOMLEFT"); edge:SetPoint("BOTTOMRIGHT")
+
+    f.Body = CreateFrame("Frame", nil, f)
+    f.Body:SetPoint("TOPLEFT", f.Bar, "BOTTOMLEFT"); f.Body:SetPoint("BOTTOMRIGHT")
+    f.Side = CreateFrame("Frame", nil, f.Body)
+    f.Side:SetPoint("TOPLEFT"); f.Side:SetPoint("BOTTOMLEFT"); f.Side:SetWidth(SIDE_W)
+    local shade = f.Side:CreateTexture(nil, "BACKGROUND"); shade:SetAllPoints(); shade:SetColorTexture(TC("Panel", 0, 0, 0, 0.25))
+    f.Details = Roadmap:CreateDetails(f.Body)
+    f.Details:SetPoint("TOPRIGHT"); f.Details:SetPoint("BOTTOMRIGHT"); f.Details:SetWidth(DETAIL_W)
+    f.Center = CreateFrame("Frame", nil, f.Body)
+    f.Center:SetPoint("TOPLEFT", SIDE_W, 0); f.Center:SetPoint("BOTTOMRIGHT", -DETAIL_W, 0)
+    f.Table = Roadmap:CreateTable(f.Body)
+    f.CharPane = CreateFrame("Frame", nil, f.Body)
+    f.CharPane:SetPoint("TOPLEFT"); f.CharPane:SetPoint("BOTTOMLEFT"); f.CharPane:SetWidth(MODEL_W)
+    f.SetPane = Roadmap:CreateSetPane(f.Body)
+    f.SetPane:SetPoint("TOPLEFT", MODEL_W, 0); f.SetPane:SetPoint("BOTTOMRIGHT", -DETAIL_W, 0)
+    if Roadmap.CreateWishPane then -- Wish.lua
+        f.WishPane = Roadmap:CreateWishPane(f.Body)
+        f.WishPane:SetPoint("TOPLEFT"); f.WishPane:SetPoint("BOTTOMRIGHT", -DETAIL_W, 0)
+    end
+
+    -- ==========================================
+    -- TOP ROW: weights, profile, focus, content phase, Calculate
+    -- ==========================================
+    local Bar = f.Bar
+    local modeDropDown
+    modeDropDown = UI.Drop(Bar, "SGJ_RoadmapModeDropDown", 112, function(self, level)
+        local info = UIDropDownMenu_CreateInfo()
+        for _, mode in ipairs({ "PvE", "PvP" }) do
+            info.text = string.format(L["%s Weights"], L[mode])
+            info.value = mode
+            info.checked = (Roadmap.GameMode == mode)
+            info.func = function()
+                Roadmap.GameMode = mode
+                modeDropDown:SetLabel(string.format(L["Mode: %s"], L[mode]))
+                print(string.format(L["SGJ Roadmap: Switched to %s stat weights. Recalculating..."], L[mode]))
+                Roadmap:PerformSmartScan()
+            end
+            UIDropDownMenu_AddButton(info, level)
+        end
+    end)
+    modeDropDown:SetPoint("TOPLEFT", 12, -8)
+    modeDropDown:SetLabel(string.format(L["Mode: %s"], L[Roadmap.GameMode]))
+    f.ModeDropDown = modeDropDown
+
+    local hasPhases = not Roadmap.IsEra and (MSC.IsTBC or Roadmap.IsTBC)
+    local dropDown = UI.Drop(Bar, "SGJ_RoadmapProfileDropDown", hasPhases and 180 or 250, function(self, level) Roadmap:InitDropDownMenu(self, level) end)
+    dropDown:SetPoint("LEFT", modeDropDown, "RIGHT", 6, 0)
+    f.ProfileDropDown = dropDown
+
+    local statDropDown = UI.Drop(Bar, "SGJ_RoadmapStatDropDown", hasPhases and 160 or 220, function(self, level) Roadmap:InitStatDropDownMenu(self, level) end)
+    statDropDown:SetPoint("LEFT", dropDown, "RIGHT", 6, 0)
+    statDropDown:SetLabel(string.format(L["Focus: %s"], L["None (Default)"]))
+    f.StatDropDown = statDropDown
+
+    if hasPhases then
+        local phaseDrop = Roadmap:InitContentPhaseDropDown(Bar, 140)
+        phaseDrop:SetPoint("LEFT", statDropDown, "RIGHT", 6, 0)
+        f.PhaseDropDown = phaseDrop
+    end
+
+    local smartBtn = UI.Button(Bar, 168, 24, L["Calculate Roadmap"], true)
+    smartBtn:SetPoint("TOPRIGHT", -12, -8)
+    smartBtn:SetScript("OnClick", function() Roadmap:PerformSmartScan() end)
+    smartBtn:SetScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_BOTTOM"); GameTooltip:SetText(L["Calculate Roadmap"])
+        GameTooltip:AddLine(L["Scans all dungeons to find upgrades."], 1, 1, 1)
+        if Roadmap.UseLevelFilter then local lo, hi = Roadmap:GetLevelRange(); GameTooltip:AddLine(string.format(L["Dungeon levels: %d - %d"], lo, hi + (Roadmap.DUNGEON_AHEAD or 0)), 1, 0.82, 0)
+        else GameTooltip:AddLine(L["Level filter: off"], 0.6, 0.6, 0.6) end
+        GameTooltip:Show()
+    end)
+    smartBtn:SetScript("OnLeave", GameTooltip_Hide)
+
+    -- ==========================================
+    -- SECOND ROW: level range, sources
+    -- ==========================================
+    local function NarrowLabel(cb, w)
+        local fs = cb.Text or _G[cb:GetName() .. "Text"]
+        if fs then fs:SetWidth(w); fs:SetJustifyH("LEFT"); fs:SetWordWrap(false) end
+    end
+    local levelRange
+    local lvlCheck = MakeCheck(Bar, "SGJ_RoadmapLevelFilter", L["Filter by Level"], Roadmap.UseLevelFilter, function(self)
+        Roadmap.UseLevelFilter = self:GetChecked(); levelRange:ClearResults(); levelRange:Refresh()
+    end)
+    lvlCheck:SetPoint("TOPLEFT", 10, -38); NarrowLabel(lvlCheck, 112)
+    levelRange = Roadmap:CreateLevelRangeSlider(Bar, 260)
+    levelRange:SetPoint("TOPLEFT", 156, -40)
+
+    local sourcesDrop
+    local function SourcesLabel()
+        local n = 0
+        for _, on in pairs(Roadmap:GetSources()) do if on then n = n + 1 end end
+        sourcesDrop:SetLabel(string.format(L["Sources: %d on"], n))
+    end
+    sourcesDrop = UI.Drop(Bar, "SGJ_RoadmapSourcesDropDown", 136, function(self, level)
+        for _, o in ipairs(SourceOptions()) do
+            local info = UIDropDownMenu_CreateInfo()
+            info.text = L[o.label]; info.isNotRadio = true; info.keepShownOnClick = true
+            if o.tip then info.tooltipTitle = L[o.label]; info.tooltipText = o.tip; info.tooltipOnButton = true end
+            if o.key then info.checked = Roadmap:GetSources()[o.key] and true or false else info.checked = Roadmap[o.flag] and true or false end
+            info.func = function()
+                if o.key then Roadmap:SetSource(o.key, not Roadmap:GetSources()[o.key]); SourcesLabel()
+                else Roadmap[o.flag] = not Roadmap[o.flag] end
+                if o.flag == "SortByEfficiency" then
+                    if Roadmap.SelectedZone == "Geras_Badges" then Roadmap:PerformSmartScan() end
+                else Roadmap:ClearResults(); levelRange:Refresh() end
+            end
+            UIDropDownMenu_AddButton(info, level)
+        end
+        -- The way back for items hidden with "Ignore this item"
+        local n = Roadmap:CountIgnoredItems()
+        if n > 0 then
+            local info = UIDropDownMenu_CreateInfo()
+            info.text = string.format(L["Clear ignored items (%d)"], n); info.notCheckable = true
+            info.func = function() Roadmap:ClearIgnoredItems() end
+            UIDropDownMenu_AddButton(info, level)
+        end
+    end)
+    sourcesDrop:SetPoint("TOPLEFT", 432, -38)
+    SourcesLabel()
+
+    -- ==========================================
+    -- THIRD ROW: view switch, summary, Zone Quests
+    -- ==========================================
+    f.ViewButtons = {}
+    local viewW = #Roadmap.VIEWS > 3 and 92 or 106
+    for i, v in ipairs(Roadmap.VIEWS) do
+        local b = UI.Button(Bar, viewW, 22, L[v.label])
+        b:SetPoint("TOPLEFT", 12 + (i - 1) * (viewW + 4), -78)
+        b.key = v.key
+        b:SetScript("OnClick", function() Roadmap:SetView(v.key) end)
+        f.ViewButtons[i] = b
+    end
+    f.Summary = Bar:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    local summaryX = 12 + #Roadmap.VIEWS * (viewW + 4) + 4
+    f.Summary:SetPoint("TOPLEFT", summaryX, -83); f.Summary:SetWidth(WIDTH - summaryX - 134); f.Summary:SetWordWrap(false); f.Summary:SetJustifyH("LEFT")
+
+    -- Zone Quests: opens the small list of quests you can pick up where you stand.
+    if Roadmap.ToggleZoneQuests then
+        local zqBtn = UI.Button(Bar, 112, 22, L["Zone Quests"])
+        zqBtn:SetPoint("TOPRIGHT", -12, -78)
+        zqBtn:SetScript("OnClick", function() Roadmap.ToggleZoneQuests() end)
+        zqBtn:SetScript("OnEnter", function(self)
+            GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
+            GameTooltip:SetText(L["Zone Quests"], 1, 1, 1)
+            GameTooltip:AddLine(L["Every quest you can pick up in the zone you're in."], nil, nil, nil, true)
+            GameTooltip:AddLine("/sgjq", 0.6, 0.6, 0.6)
+            GameTooltip:Show()
+        end)
+        zqBtn:SetScript("OnLeave", GameTooltip_Hide)
+    end
+
+    -- Scan progress: a thin line along the bottom of the filters
+    f.ProgressBar = CreateFrame("StatusBar", nil, Bar)
+    f.ProgressBar:SetHeight(2); f.ProgressBar:SetPoint("BOTTOMLEFT"); f.ProgressBar:SetPoint("BOTTOMRIGHT")
+    f.ProgressBar:SetStatusBarTexture("Interface\\Buttons\\WHITE8X8")
+    f.ProgressBar:SetStatusBarColor(TC("Accent", 0, 1, 0, 1))
+    f.ProgressBar:SetMinMaxValues(0, 100); f.ProgressBar:SetValue(0); f.ProgressBar:Hide()
+
+    -- ==========================================
+    -- MY SET VIEW: MODEL AND GEAR SLOTS
+    -- ==========================================
+    local CP = f.CharPane
     -- Mouse-wheel zoom: some clients' DressUpModel has no Get/SetPortraitZoom (a wheel turn
     -- errored); then the camera distance is scaled instead.
     local function ZoomModel(m, delta)
@@ -826,288 +1114,54 @@ function Roadmap.InitView(parent)
         if m.SetCamDistanceScale then m.sgjZoom = 1; m:SetCamDistanceScale(1) end
     end
     local modelSuccess = pcall(function()
-        f.Model = CreateFrame("DressUpModel", "SGJ_RoadmapModel", f.Center, "ModelWithControlsTemplate")
-        f.Model:SetPoint("TOPLEFT", f.Center, "TOPLEFT", SLOT_SIZE + 10, -50)
-        f.Model:SetPoint("BOTTOMRIGHT", f.Center, "BOTTOMRIGHT", -(SLOT_SIZE + 10), 80)
+        f.Model = CreateFrame("DressUpModel", "SGJ_RoadmapModel", CP, "ModelWithControlsTemplate")
+        f.Model:SetPoint("TOPLEFT", CP, "TOPLEFT", SLOT_SIZE + 10, -10)
+        f.Model:SetPoint("BOTTOMRIGHT", CP, "BOTTOMRIGHT", -(SLOT_SIZE + 10), 80)
         f.Model:SetUnit("player")
         -- Old positional SetLight signature: newer clients reject it, so it must not
         -- abort the rest of the model setup.
         pcall(f.Model.SetLight, f.Model, true, false, 0, 0, 0, 1.0, 1.0, 1.0, 1.0)
         -- Stay in the window's strata (it's HIGH): a BACKGROUND model is drawn behind
         -- the whole window. Just above the centre panel so the slot buttons stay on top.
-        f.Model:SetFrameLevel(f.Center:GetFrameLevel() + 1)
+        f.Model:SetFrameLevel(CP:GetFrameLevel() + 1)
         f.Model:SetScript("OnMouseWheel", ZoomModel)
         f.Model:SetScript("OnMouseDown", function(self, button) if button == "LeftButton" then self.isRotating = true; local x, y = GetCursorPosition(); self.prevX = x; self:SetScript("OnUpdate", function(self) if self.isRotating then local cx, cy = GetCursorPosition(); self:SetFacing(self:GetFacing() + ((cx - self.prevX) * 0.01)); self.prevX = cx end end) elseif button == "RightButton" then self:Undress(); self:SetUnit("player"); ResetZoom(self) end end)
         f.Model:SetScript("OnMouseUp", function(self) self.isRotating = false; self:SetScript("OnUpdate", nil) end)
     end)
 
     if not modelSuccess or not f.Model then
-        f.Bg = f.Center:CreateTexture(nil, "BACKGROUND")
-        f.Bg:SetPoint("TOPLEFT", f.Center, "TOPLEFT", SLOT_SIZE + 10, -50)
-        f.Bg:SetPoint("BOTTOMRIGHT", f.Center, "BOTTOMRIGHT", -(SLOT_SIZE + 10), 80)
+        f.Bg = CP:CreateTexture(nil, "BACKGROUND")
+        f.Bg:SetPoint("TOPLEFT", CP, "TOPLEFT", SLOT_SIZE + 10, -10)
+        f.Bg:SetPoint("BOTTOMRIGHT", CP, "BOTTOMRIGHT", -(SLOT_SIZE + 10), 80)
         f.Bg:SetTexture("Interface\\DressUpFrame\\DressUpBackground-Mage"); f.Bg:SetVertexColor(0.4, 0.4, 0.4)
     end
 
-    f.Title = f.Center:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
-    f.Title:SetPoint("TOP", 0, -10); f.Title:SetText(L["Upgrade Roadmap"]); f.Title:SetTextColor(1, 0.82, 0)
-    -- Centred title: the underline spans the text, centred under it
-    Heading(f.Title, "Gold", f.Title:GetStringWidth())
-    if f.Title.Underline then f.Title.Underline:SetWidth(f.Title:GetStringWidth()); f.Title.Underline:ClearAllPoints(); f.Title.Underline:SetPoint("TOP", f.Title, "BOTTOM", 0, -4) end
-
-    f.Summary = f.Center:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    f.Summary:SetPoint("TOP", f.Title, "BOTTOM", 0, f.Title.Underline and -9 or -4); f.Summary:SetWidth(LEFT_W + 80); f.Summary:SetWordWrap(false)
-
-    -- Quest list: replaces the character model while a quest zone is open.
-    local qp = CreateFrame("Frame", nil, f.Center)
-    qp:SetPoint("TOPLEFT", f.Center, "TOPLEFT", SLOT_SIZE + 14, -50)
-    qp:SetPoint("BOTTOMRIGHT", f.Center, "BOTTOMRIGHT", -(SLOT_SIZE + 14), 80)
-    qp:SetFrameLevel(f.Center:GetFrameLevel() + 2)
-    qp.Head = qp:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    -- Stops short of the Character button at the top right.
-    qp.Head:SetPoint("TOPLEFT", 0, 0); qp.Head:SetPoint("RIGHT", qp, "RIGHT", -90, 0)
-    qp.Head:SetJustifyH("LEFT"); qp.Head:SetWordWrap(false); qp.Head:SetTextColor(TC("Muted", 0.7, 0.7, 0.7))
-    qp.Foot = qp:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-    qp.Foot:SetPoint("BOTTOMLEFT", 0, 0); qp.Foot:SetPoint("RIGHT", qp, "RIGHT", 0, 0)
-    qp.Foot:SetJustifyH("LEFT"); qp.Foot:SetTextColor(TC("Muted", 0.5, 0.5, 0.5))
-    qp.Scroll = CreateFrame("ScrollFrame", nil, qp, "UIPanelScrollFrameTemplate")
-    qp.Scroll:SetPoint("TOPLEFT", 0, -18); qp.Scroll:SetPoint("BOTTOMRIGHT", -24, 16)
-    qp.Child = CreateFrame("Frame", nil, qp.Scroll); qp.Child:SetSize(200, 10)
-    qp.Scroll:SetScrollChild(qp.Child)
-    qp.Scroll:SetScript("OnSizeChanged", function(self, w) if w and w > 50 then qp.Child:SetWidth(w) end end)
-    qp.Rows = {}
-    qp:Hide()
-    f.QuestPanel = qp
-
-    -- Quests / Character: while a quest zone is open, switch between its quest list and
-    -- the character model (with the upgrades tried on). Shown only for quest zones.
-    local viewBtn = CreateFrame("Button", nil, f.Center, "UIPanelButtonTemplate")
-    viewBtn:SetSize(84, 20)
-    viewBtn:SetPoint("TOPRIGHT", f.Center, "TOPRIGHT", -(SLOT_SIZE + 14), -46)
-    viewBtn:SetFrameLevel(f.Center:GetFrameLevel() + 5)
-    local vfs = viewBtn:GetFontString(); if vfs then vfs:SetFontObject("GameFontHighlightSmall") end
-    viewBtn:SetScript("OnClick", function()
-        Roadmap.ShowCharacter = not Roadmap.ShowCharacter
-        Roadmap:RefreshQuestPanel()
-    end)
-    viewBtn:SetScript("OnEnter", function(self)
-        GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
-        GameTooltip:SetText(Roadmap.ShowCharacter and L["Show this zone's quests"] or L["Show your character with these upgrades"], 1, 1, 1)
-        GameTooltip:Show()
-    end)
-    viewBtn:SetScript("OnLeave", GameTooltip_Hide)
-    viewBtn:Hide()
-    f.ViewToggle = viewBtn
-
-    -- Zone Quests: opens the small list of quests you can pick up where you stand.
-    if Roadmap.ToggleZoneQuests then
-        local zqBtn = CreateFrame("Button", nil, f.Center, "UIPanelButtonTemplate")
-        zqBtn:SetSize(96, 20)
-        zqBtn:SetPoint("TOPLEFT", f.Center, "TOPLEFT", SLOT_SIZE + 14, -46)
-        zqBtn:SetFrameLevel(f.Center:GetFrameLevel() + 5)
-        local zfs = zqBtn:GetFontString(); if zfs then zfs:SetFontObject("GameFontHighlightSmall") end
-        zqBtn:SetText(L["Zone Quests"])
-        zqBtn:SetScript("OnClick", function() Roadmap.ToggleZoneQuests() end)
-        zqBtn:SetScript("OnEnter", function(self)
-            GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
-            GameTooltip:SetText(L["Zone Quests"], 1, 1, 1)
-            GameTooltip:AddLine(L["Every quest you can pick up in the zone you're in."], nil, nil, nil, true)
-            GameTooltip:AddLine("/sgjq", 0.6, 0.6, 0.6)
-            GameTooltip:Show()
-        end)
-        zqBtn:SetScript("OnLeave", GameTooltip_Hide)
-    end
-
-    f.HelpText = f.Center:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    f.HelpText = CP:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
     f.HelpText:SetPoint("BOTTOM", 0, 12)
     f.HelpText:SetText(L["Click a slot: upgrades  |  Right-click: ignore"])
     f.HelpText:SetTextColor(TC("Muted", 0.5, 0.5, 0.5))
 
-    -- ==========================================
-    -- LEFT: SCAN SETTINGS (top to bottom in the order you use them)
-    -- ==========================================
-    local LC = f.LeftCol
-    local header = LC:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-    header:SetPoint("TOPLEFT", 12, -12); header:SetText(L["Scan Settings"])
-    Heading(header, "Gold", LEFT_W - 24)
-
-    -- 1. Mode (clear of the heading's underline)
-    local modeDropDown = CreateFrame("Frame", "SGJ_RoadmapModeDropDown", LC, "UIDropDownMenuTemplate")
-    modeDropDown:SetPoint("TOPLEFT", LC, "TOPLEFT", -6, header.Underline and -35 or -30)
-    UIDropDownMenu_SetWidth(modeDropDown, 150)
-    UIDropDownMenu_Initialize(modeDropDown, function(self, level)
-        local info = UIDropDownMenu_CreateInfo()
-        local modes = {"PvE", "PvP"}
-        for _, mode in ipairs(modes) do
-            info.text = string.format(L["%s Weights"], L[mode])
-            info.value = mode
-            info.checked = (Roadmap.GameMode == mode)
-            info.func = function()
-                Roadmap.GameMode = mode
-                UIDropDownMenu_SetText(modeDropDown, string.format(L["Mode: %s"], L[mode]))
-                print(string.format(L["SGJ Roadmap: Switched to %s stat weights. Recalculating..."], L[mode]))
-                if Roadmap.PerformSmartScan then
-                    Roadmap:PerformSmartScan()
-                end
-            end
-            UIDropDownMenu_AddButton(info, level)
-        end
-    end)
-    UIDropDownMenu_SetText(modeDropDown, string.format(L["Mode: %s"], L["PvE"]))
-    f.ModeDropDown = modeDropDown
-
-    -- 2. Profile
-    local dropDown = CreateFrame("Frame", "SGJ_RoadmapProfileDropDown", LC, "UIDropDownMenuTemplate")
-    dropDown:SetPoint("TOPLEFT", modeDropDown, "BOTTOMLEFT", 0, 5)
-    UIDropDownMenu_SetWidth(dropDown, 150)
-    UIDropDownMenu_Initialize(dropDown, function(self, level) Roadmap:InitDropDownMenu(self, level) end)
-    f.ProfileDropDown = dropDown
-
-    -- 3. Focus
-    local statDropDown = CreateFrame("Frame", "SGJ_RoadmapStatDropDown", LC, "UIDropDownMenuTemplate")
-    statDropDown:SetPoint("TOPLEFT", dropDown, "BOTTOMLEFT", 0, 5)
-    UIDropDownMenu_SetWidth(statDropDown, 150)
-    UIDropDownMenu_Initialize(statDropDown, function(self, level) Roadmap:InitStatDropDownMenu(self, level) end)
-    UIDropDownMenu_SetText(statDropDown, string.format(L["Focus: %s"], L["None (Default)"]))
-    f.StatDropDown = statDropDown
-
-    -- 4. Content phase (TBC)
-    local lastDrop = statDropDown
-    if not Roadmap.IsEra and (MSC.IsTBC or Roadmap.IsTBC) then
-        Roadmap:InitContentPhaseDropDown(LC, statDropDown)
-        lastDrop = LC.PhaseDropDown
-    end
-
-    -- 5. Level range
-    local levelRange
-    local lvlCheck = MakeCheck(LC, "SGJ_RoadmapLevelFilter", L["Filter by Level"], Roadmap.UseLevelFilter, function(self)
-        Roadmap.UseLevelFilter = self:GetChecked(); levelRange:ClearResults(); levelRange:Refresh()
-    end)
-    lvlCheck:SetPoint("TOPLEFT", lastDrop, "BOTTOMLEFT", 16, -4)
-    levelRange = Roadmap:CreateLevelRangeSlider(LC, LEFT_W - 24)
-    levelRange:SetPoint("TOPLEFT", lvlCheck, "BOTTOMLEFT", 2, -2)
-
-    -- 6. Toggles
-    local chainCheck = MakeCheck(LC, "SGJ_RoadmapChainCheck", L["Chain Mode"], Roadmap.ChainMode, function(self)
-        Roadmap.ChainMode = self:GetChecked()
-        if Roadmap.ChainMode then Roadmap:InitializeVirtualGear(); print(L["SGJ: Chain Mode ON. Click dungeons to build your set."]) else print(L["SGJ: Chain Mode OFF."]) end
-    end)
-    chainCheck:SetPoint("TOPLEFT", levelRange, "BOTTOMLEFT", -2, -4)
-    AddTooltip(chainCheck, L["Chain Mode"], L["If enabled, clicking a dungeon 'equips' the upgrades virtually."], L["|cff00ff00The next dungeon will compare against this new virtual set.|r"])
-
-    -- Sources: what a scan includes (saved between sessions)
-    local function SourcesChanged() Roadmap:AbortScan(); Roadmap.ZoneRankings = {}; Roadmap.HasScanned = false; Roadmap:UpdateSidebar(); levelRange:Refresh() end
-    local src = Roadmap:GetSources()
-    local lootCheck = MakeCheck(LC, "SGJ_RoadmapLootCheck", L["Dungeon Loot"], src.dungeonLoot, function(self)
-        Roadmap:SetSource("dungeonLoot", self:GetChecked()); SourcesChanged()
-    end)
-    lootCheck:SetPoint("TOPLEFT", chainCheck, "BOTTOMLEFT", 0, 2)
-    AddTooltip(lootCheck, L["Dungeon Loot"], L["Include items that drop from dungeon bosses and trash."])
-
-    local dqCheck = MakeCheck(LC, "SGJ_RoadmapDungeonQuestCheck", L["Dungeon Quests"], src.dungeonQuests, function(self)
-        Roadmap:SetSource("dungeonQuests", self:GetChecked()); SourcesChanged()
-    end)
-    dqCheck:SetPoint("TOPLEFT", lootCheck, "BOTTOMLEFT", 0, 2)
-    AddTooltip(dqCheck, L["Dungeon Quests"], L["Include rewards from quests for a dungeon or raid."], L["Listed in that dungeon's row, marked \"Quest:\"."])
-
-    local wqCheck = MakeCheck(LC, "SGJ_RoadmapWorldQuestCheck", L["World Quests"], src.worldQuests, function(self)
-        Roadmap:SetSource("worldQuests", self:GetChecked()); SourcesChanged()
-    end)
-    wqCheck:SetPoint("TOPLEFT", dqCheck, "BOTTOMLEFT", 0, 2)
-    AddTooltip(wqCheck, L["World Quests"], L["Include rewards from quests out in the world."], L["Each zone has its own \"Quests\" row in the leaderboard."])
-
-    local pvpCheck = MakeCheck(LC, "SGJ_RoadmapPvPQuestCheck", L["PvP Quests"], src.pvpQuests, function(self)
-        Roadmap:SetSource("pvpQuests", self:GetChecked()); SourcesChanged()
-    end)
-    pvpCheck:SetPoint("TOPLEFT", wqCheck, "BOTTOMLEFT", 0, 2)
-    AddTooltip(pvpCheck, L["PvP Quests"], L["Include rewards from battleground quests (Alterac Valley)."], L["Off by default: most of these need many battleground games."])
-    local lastToggle = pvpCheck
-
-    if Roadmap.IsEra then
-        -- Classic Era layout: No Heroic or Badge systems
-        Roadmap.ShowHeroic = false
-        Roadmap.ShowBadges = false
-    else
-        -- TBC layout: normal/heroic and badge vendor toggles
-        local function ClearRankings() Roadmap:AbortScan(); Roadmap.ZoneRankings = {}; Roadmap.HasScanned = false; Roadmap:UpdateSidebar(); levelRange:Refresh() end
-
-        local heroicCheck = MakeCheck(LC, "SGJ_RoadmapHeroicCheck", L["Heroic Only"], Roadmap.ShowHeroic, function(self)
-            Roadmap.ShowHeroic = self:GetChecked(); ClearRankings()
-        end)
-        heroicCheck:SetPoint("TOPLEFT", lastToggle, "BOTTOMLEFT", 0, 2)
-
-        local badgeCheck = MakeCheck(LC, "SGJ_RoadmapBadgeCheck", L["Include Badges"], Roadmap.ShowBadges, function(self)
-            Roadmap.ShowBadges = self:GetChecked(); ClearRankings()
-        end)
-        badgeCheck:SetPoint("TOPLEFT", heroicCheck, "BOTTOMLEFT", 0, 2)
-
-        local effCheck = MakeCheck(LC, "SGJ_RoadmapEffCheck", L["Sort by Efficiency"], Roadmap.SortByEfficiency, function(self)
-            Roadmap.SortByEfficiency = self:GetChecked(); if Roadmap.SelectedZone == "Geras_Badges" then Roadmap:PerformSmartScan() end
-        end)
-        effCheck:SetPoint("TOPLEFT", badgeCheck, "BOTTOMLEFT", 0, 2)
-        AddTooltip(effCheck, L["Badge Efficiency"], L["Sorts badge items by Score gained per Badge spent."])
-    end
-
-    -- 7. Actions (pinned to the bottom of the column)
-    local resetBtn = CreateFrame("Button", nil, LC, "UIPanelButtonTemplate"); resetBtn:SetSize((LEFT_W - 29) / 2, 24)
-    resetBtn:SetPoint("BOTTOMLEFT", 12, 14); resetBtn:SetText(L["Reset"])
-    resetBtn:SetScript("OnClick", function() Roadmap:ResetVirtualGear(); Roadmap.ScanResults = {}; Roadmap.SelectedZone = nil; Roadmap.ChainTaken = nil; Roadmap.QuestPanelData = nil; Roadmap:RefreshUI(); print(L["SGJ: Roadmap & Chain Mode Hard Reset."]) end)
-    AddTooltip(resetBtn, L["Reset All"], L["Clears chain progress and resets to current gear."])
-
-    local exportBtn = CreateFrame("Button", nil, LC, "UIPanelButtonTemplate"); exportBtn:SetSize((LEFT_W - 29) / 2, 24)
-    exportBtn:SetPoint("LEFT", resetBtn, "RIGHT", 5, 0); exportBtn:SetText(L["Export"])
-    exportBtn:SetScript("OnClick", function() Roadmap:ShowExportPopup() end)
-    AddTooltip(exportBtn, L["Export to Lab"], L["Copy current set to clipboard for use in The Lab."])
-
-    local smartBtn = CreateFrame("Button", nil, LC, "UIPanelButtonTemplate"); smartBtn:SetSize(LEFT_W - 24, 30)
-    smartBtn:SetPoint("BOTTOMLEFT", resetBtn, "TOPLEFT", 0, 6)
-    smartBtn:SetText(L["Calculate Roadmap"])
-    smartBtn:SetScript("OnClick", function() Roadmap:PerformSmartScan() end)
-    smartBtn:SetScript("OnEnter", function(self)
-        GameTooltip:SetOwner(self, "ANCHOR_RIGHT"); GameTooltip:SetText(L["Calculate Roadmap"])
-        GameTooltip:AddLine(L["Scans all dungeons to find upgrades."], 1, 1, 1)
-        if Roadmap.UseLevelFilter then local lo, hi = Roadmap:GetLevelRange(); GameTooltip:AddLine(string.format(L["Dungeon levels: %d - %d"], lo, hi), 1, 0.82, 0)
-        else GameTooltip:AddLine(L["Level filter: off"], 0.6, 0.6, 0.6) end
-        GameTooltip:Show()
-    end)
-    smartBtn:SetScript("OnLeave", GameTooltip_Hide)
-
-    -- ==========================================
-    -- CENTRE: GEAR SLOTS (7 left, 7 right, weapons under the feet)
-    -- ==========================================
+    -- 7 slots left, 7 right, weapons under the feet
     local _, playerClass = UnitClass("player")
     -- Classic clients only ship the generic Relic slot art (no Libram/Totem/Idol/Sigil textures)
-    local relicTexture = "Relic"
+    local relicUser = playerClass == "SHAMAN" or playerClass == "PALADIN" or playerClass == "DRUID" or playerClass == "DEATHKNIGHT"
 
     f.Slots = {}
     for _, s in ipairs(SLOTS) do
-        local btn = CreateFrame("Button", nil, f.Center, nil); btn:SetSize(SLOT_SIZE, SLOT_SIZE)
-        if s.col == "L" then btn:SetPoint("TOPLEFT", f.Center, "TOPLEFT", 6, SLOT_TOP - (s.row - 1) * SLOT_STEP)
-        elseif s.col == "R" then btn:SetPoint("TOPRIGHT", f.Center, "TOPRIGHT", -6, SLOT_TOP - (s.row - 1) * SLOT_STEP)
-        else btn:SetPoint("BOTTOM", f.Center, "BOTTOM", (s.row - 2) * (SLOT_SIZE + 6), 34) end
+        if s.id == 18 and relicUser then s.texture = "Relic" end
+        local btn = CreateFrame("Button", nil, CP, nil); btn:SetSize(SLOT_SIZE, SLOT_SIZE)
+        if s.col == "L" then btn:SetPoint("TOPLEFT", CP, "TOPLEFT", 6, SLOT_TOP - (s.row - 1) * SLOT_STEP)
+        elseif s.col == "R" then btn:SetPoint("TOPRIGHT", CP, "TOPRIGHT", -6, SLOT_TOP - (s.row - 1) * SLOT_STEP)
+        else btn:SetPoint("BOTTOM", CP, "BOTTOM", (s.row - 2) * (SLOT_SIZE + 6), 34) end
         btn:SetFrameStrata("HIGH"); btn:SetFrameLevel(100)
         local bg = btn:CreateTexture(nil, "BACKGROUND", nil, -1); bg:SetAllPoints()
-        local texName = s.texture
-        if s.id == 18 and (playerClass == "SHAMAN" or playerClass == "PALADIN" or playerClass == "DRUID" or playerClass == "DEATHKNIGHT") then texName = relicTexture end
-        bg:SetTexture("Interface\\Paperdoll\\UI-PaperDoll-Slot-" .. texName); btn.Background = bg
+        bg:SetTexture("Interface\\Paperdoll\\UI-PaperDoll-Slot-" .. s.texture); btn.Background = bg
         local up = btn:CreateTexture(nil, "OVERLAY"); up:SetSize(24, 24); up:SetPoint("CENTER", 0, 0); up:SetTexture("Interface\\AddOns\\SharpiesGearJudge\\Textures\\Upgrade.png"); up:Hide(); btn.UpgradeIcon = up
         local ag = up:CreateAnimationGroup(); local a1 = ag:CreateAnimation("Alpha"); a1:SetFromAlpha(0.5); a1:SetToAlpha(1.0); a1:SetDuration(0.8); a1:SetSmoothing("IN_OUT"); a1:SetOrder(1); local a2 = ag:CreateAnimation("Alpha"); a2:SetFromAlpha(1.0); a2:SetToAlpha(0.5); a2:SetDuration(0.8); a2:SetSmoothing("IN_OUT"); a2:SetOrder(2); ag:SetLooping("REPEAT"); btn.Anim = ag
         btn.SlotID = s.id; btn.SlotName = s.name
         btn:RegisterForClicks("AnyUp")
         btn:SetScript("OnClick", function(self, button)
-            if button == "RightButton" then
-                -- Toggle the ignore status
-                Roadmap.IgnoredSlots[self.SlotID] = not Roadmap.IgnoredSlots[self.SlotID]
-                if Roadmap.IgnoredSlots[self.SlotID] then
-                    self.icon:SetVertexColor(0.3, 0.3, 0.3)
-                    print(string.format(L["SGJ: Ignoring %s."], L[self.SlotName]))
-                else
-                    self.icon:SetVertexColor(1, 1, 1)
-                    print(string.format(L["SGJ: Tracking %s."], L[self.SlotName]))
-                end
-                Roadmap:RefreshUI()
-            else
-                Roadmap.OnSlotClick(self)
-            end
+            if button == "RightButton" then Roadmap:ToggleIgnoredSlot(self.SlotID, self.SlotName) else Roadmap.OnSlotClick(self) end
         end)
         btn:SetScript("OnEnter", function(self) Roadmap.OnSlotEnter(self) end)
         btn:SetScript("OnLeave", GameTooltip_Hide)
@@ -1116,42 +1170,48 @@ function Roadmap.InitView(parent)
     end
 
     -- ==========================================
-    -- RIGHT: DUNGEON LEADERBOARD
+    -- CHAIN UPGRADE VIEW: A QUEST ZONE'S QUESTS (in place of the table)
     -- ==========================================
-    Roadmap:InitSidebar(f.RightCol)
+    local qp = CreateFrame("Frame", nil, f.Center)
+    qp:SetPoint("TOPLEFT", 10, -8)
+    qp:SetPoint("BOTTOMRIGHT", -4, 40)
+    qp.Head = qp:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    qp.Head:SetPoint("TOPLEFT", 0, 0); qp.Head:SetPoint("RIGHT", qp, "RIGHT", 0, 0)
+    qp.Head:SetJustifyH("LEFT"); qp.Head:SetWordWrap(false); qp.Head:SetTextColor(TC("Muted", 0.7, 0.7, 0.7))
+    qp.Foot = qp:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    qp.Foot:SetPoint("BOTTOMLEFT", 0, 0); qp.Foot:SetPoint("RIGHT", qp, "RIGHT", 0, 0)
+    qp.Foot:SetJustifyH("LEFT"); qp.Foot:SetTextColor(TC("Muted", 0.5, 0.5, 0.5))
+    qp.Scroll = CreateFrame("ScrollFrame", nil, qp, "UIPanelScrollFrameTemplate")
+    qp.Scroll:SetPoint("TOPLEFT", 0, -18); qp.Scroll:SetPoint("BOTTOMRIGHT", -24, 30)
+    qp.Child = CreateFrame("Frame", nil, qp.Scroll); qp.Child:SetSize(WIDTH - SIDE_W - DETAIL_W - 38, 10)
+    qp.Scroll:SetScrollChild(qp.Child)
+    qp.Rows = {}
+    qp:Hide()
+    f.QuestPanel = qp
 
-    f.ProgressBar = CreateFrame("StatusBar", nil, f.RightCol)
-    if SGJ.Theme then
-        -- Thin flat bar: accent gradient on a faint track
-        local a = SGJ.Theme.Accent
-        f.ProgressBar:SetSize(RIGHT_W - 24, 3)
-        f.ProgressBar:SetPoint("TOP", 0, -50)
-        f.ProgressBar:SetStatusBarTexture("Interface\\Buttons\\WHITE8X8")
-        f.ProgressBar:GetStatusBarTexture():SetGradient("HORIZONTAL", CreateColor(a[1] * 0.4, a[2] * 0.4, a[3] * 0.4, 1), CreateColor(a[1], a[2], a[3], 1))
-        f.ProgressBar:SetMinMaxValues(0, 100); f.ProgressBar:SetValue(0); f.ProgressBar:Hide()
-        f.ProgressBar.Bg = f.ProgressBar:CreateTexture(nil, "BACKGROUND"); f.ProgressBar.Bg:SetAllPoints(true); f.ProgressBar.Bg:SetColorTexture(1, 1, 1, 0.06)
-    else
-        f.ProgressBar:SetSize(RIGHT_W - 24, 12)
-        f.ProgressBar:SetPoint("TOP", 0, -46)
-        f.ProgressBar:SetStatusBarTexture("Interface\\TargetingFrame\\UI-StatusBar")
-        f.ProgressBar:GetStatusBarTexture():SetHorizTile(false)
-        f.ProgressBar:SetMinMaxValues(0, 100); f.ProgressBar:SetValue(0); f.ProgressBar:SetStatusBarColor(0, 1, 0); f.ProgressBar:Hide()
-        f.ProgressBar.Bg = f.ProgressBar:CreateTexture(nil, "BACKGROUND"); f.ProgressBar.Bg:SetAllPoints(true); f.ProgressBar.Bg:SetColorTexture(0.2, 0.2, 0.2, 0.6)
-    end
+    -- Chain Upgrade: everything the open dungeon or quest zone offers, in one click.
+    f.AddAll = UI.Button(f.Center, WIDTH - SIDE_W - DETAIL_W - 20, 24, "", true)
+    f.AddAll:SetPoint("BOTTOM", 0, 8); f.AddAll:Hide()
+    f.AddAll:SetScript("OnClick", function() Roadmap:AddZoneToSet() end)
+
+    -- ==========================================
+    -- LEFT: LEADERBOARD
+    -- ==========================================
+    Roadmap:InitSidebar(f.Side)
 
     f:SetScript("OnShow", function()
         if f.Model then f.Model:SetUnit("player") end
         Roadmap:RefreshProfileDisplay() -- Updates the DropDown Text
         Roadmap:InitializeVirtualGear()
+        Roadmap:UpdateMode() -- a saved set counts from the first scan
         levelRange:Refresh()
         Roadmap:RefreshUI()
     end)
-    -- The slot popup belongs to this view: close it with the view.
-    f:HookScript("OnHide", function()
-        if Roadmap.Popup then Roadmap.Popup:Hide() end
-    end)
+    -- An open menu belongs to this tab: close it with the tab.
+    f:SetScript("OnHide", function() if CloseDropDownMenus then CloseDropDownMenus() end end)
 
     SGJ.ViewRoadmap = f
+    Roadmap:ApplyView()
 end
 
 -- =============================================================
@@ -1161,11 +1221,11 @@ function Roadmap:InitSidebar(parent)
     local sb = CreateFrame("Frame", nil, parent)
     sb:SetAllPoints(parent)
 
-    -- Dungeons | Quests: the leaderboard ranks one kind at a time (remembered).
+    -- Dungeons | Quests | Trade (Auction House, Crafted, Vendors): the leaderboard ranks one kind at a time (remembered).
     Roadmap.LeaderTab = (SharpiesGearJudgeDB and SharpiesGearJudgeDB.RoadmapTab) or "dungeons"
     local tabs = {}
-    local tabW = math.floor((parent:GetWidth() - 28) / 2)
-    for i, t in ipairs({ { key = "dungeons", label = "Dungeons" }, { key = "quests", label = "Quests" } }) do
+    local tabW = math.floor((parent:GetWidth() - 32) / 3)
+    for i, t in ipairs({ { key = "dungeons", label = "Dungeons" }, { key = "quests", label = "Quests" }, { key = "trade", label = "Trade" } }) do
         local btn = CreateFrame("Button", nil, sb, "BackdropTemplate")
         btn:SetSize(tabW, 22)
         btn:SetPoint("TOPLEFT", 12 + (i - 1) * (tabW + 4), -10)
@@ -1183,7 +1243,7 @@ function Roadmap:InitSidebar(parent)
     end
 
     local sub = sb:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-    sub:SetPoint("TOP", 0, -37)
+    sub:SetPoint("TOP", 0, -37); sub:SetWidth(parent:GetWidth() - 16)
     sub:SetTextColor(TC("Muted", 0.6, 0.6, 0.6))
 
     local empty = sb:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
@@ -1207,6 +1267,14 @@ local function IsQuestTabRow(key)
     local meta = ZONE_META[key]
     return meta and IsWorldQuestZone(key, meta) or false
 end
+-- Which tab a leaderboard row sits on: the Auction House, Crafted and Vendors rows are "trade".
+local function RowTab(key)
+    local meta = ZONE_META[key]
+    if meta and (meta.suffix or meta.vendor or meta.crafted) then return "trade" end
+    return IsQuestTabRow(key) and "quests" or "dungeons"
+end
+local TAB_ORDER = { "dungeons", "quests", "trade" }
+local TAB_SUB = { dungeons = "Click a dungeon for its loot", quests = "Click a zone for its quests", trade = "Click a row for what to buy or make" }
 
 function Roadmap:UpdateSidebar()
     if not Roadmap.Sidebar then return end
@@ -1217,19 +1285,22 @@ function Roadmap:UpdateSidebar()
     for _, r in ipairs(Roadmap.Sidebar.Rows) do r:Hide() end
 
     -- Tabs: the chosen one lit gold, each with how many rows it holds.
-    local nQ, nD = 0, 0
+    if not TAB_SUB[Roadmap.LeaderTab] then Roadmap.LeaderTab = "dungeons" end
+    local count = { dungeons = 0, quests = 0, trade = 0 }
     for _, e in ipairs(all) do
-        if e.score >= 1 then if IsQuestTabRow(e.key) then nQ = nQ + 1 else nD = nD + 1 end end
+        if e.score >= 1 then local k = RowTab(e.key); count[k] = count[k] + 1 end
     end
-    -- After a scan, an empty tab gives way to the other one when that has results.
-    if Roadmap.HasScanned and not Roadmap.Scanning then
-        if questTab and nQ == 0 and nD > 0 then Roadmap.LeaderTab = "dungeons"; questTab = false
-        elseif not questTab and nD == 0 and nQ > 0 then Roadmap.LeaderTab = "quests"; questTab = true end
+    -- After a scan, an empty tab gives way to the first one with results.
+    if Roadmap.HasScanned and not Roadmap.Scanning and count[Roadmap.LeaderTab] == 0 then
+        for _, k in ipairs(TAB_ORDER) do if count[k] > 0 then Roadmap.LeaderTab = k; break end end
     end
+    questTab = (Roadmap.LeaderTab == "quests")
     for _, t in ipairs(Roadmap.Sidebar.Tabs or {}) do
         local on = (t.key == Roadmap.LeaderTab)
-        local n = (t.key == "quests") and nQ or nD
+        local n = count[t.key] or 0
+        -- The count when it fits in the narrow tab (three share the sidebar)
         t.Text:SetText(L[t.label] .. ((Roadmap.HasScanned or n > 0) and (" (" .. n .. ")") or ""))
+        if t.Text:GetStringWidth() > t:GetWidth() - 6 then t.Text:SetText(L[t.label]) end
         if SGJ.Theme then
             -- Chosen tab: faint fill, accent border and text; the other muted on a flat panel
             local th = SGJ.Theme
@@ -1239,12 +1310,12 @@ function Roadmap:UpdateSidebar()
         else t:SetBackdropColor(0.08, 0.08, 0.08, 0.85); t:SetBackdropBorderColor(1, 1, 1, 0.12) end
     end
     if Roadmap.Sidebar.Sub then
-        Roadmap.Sidebar.Sub:SetText(questTab and L["Click a zone for its quests"] or L["Click a dungeon for its loot"])
+        Roadmap.Sidebar.Sub:SetText(L[TAB_SUB[Roadmap.LeaderTab]])
     end
 
     local list = {}
     for _, e in ipairs(all) do
-        if IsQuestTabRow(e.key) == questTab then table.insert(list, e) end
+        if RowTab(e.key) == Roadmap.LeaderTab then table.insert(list, e) end
     end
     table.sort(list, function(a,b) return a.score > b.score end)
 
@@ -1307,35 +1378,11 @@ function Roadmap:UpdateSidebar()
             row:SetScript("OnClick", function(self)
                 if not self.ZoneKey then return end
                 
-                print(string.format(L["SGJ: Viewing %s..."], self.ZoneName or L["Zone"]))
-                
                 Roadmap.SelectedZone = self.ZoneKey
+                Roadmap.Detail = nil; Roadmap.ChainTaken = nil
+                if SGJ.ViewRoadmap and SGJ.ViewRoadmap.Table then SGJ.ViewRoadmap.Table.Scroll:SetVerticalScroll(0) end
                 Roadmap.ScanResults = {}; 
-                Roadmap:ScanZoneData(Roadmap.SelectedZone, Roadmap.UseLevelFilter); 
-                Roadmap:FinalizeScan()
-                
-                if Roadmap.ChainMode then
-                    -- The rescan below compares this zone against a set that now holds its
-                    -- rewards, so its quest list would come back empty: keep this one, and
-                    -- mark the rewards that went into the chain set.
-                    local qd = Roadmap.QuestPanelData
-                    if qd and qd.zone == Roadmap.SelectedZone then
-                        Roadmap.ChainTaken = { zone = qd.zone, rows = qd.rows }
-                    else
-                        Roadmap.ChainTaken = nil
-                    end
-                    Roadmap:ApplyBestUpgradesToVirtual()
-                    if Roadmap.ChainTaken then
-                        local inSet = {}
-                        for _, link in pairs(Roadmap.VirtualGear) do if link then inSet[link] = true end end
-                        for _, q in ipairs(Roadmap.ChainTaken.rows) do q.addedToChain = inSet[q.link] or false end
-                    end
-                    print(L["SGJ Chain: Virtual Gear Updated. Recalculating..."])
-                    -- [ADD THIS] Automatically trigger the recalculation for the sidebar
-                    Roadmap:PerformSmartScan() 
-                end
-                
-                Roadmap:RefreshUI()
+                Roadmap:ScanSelectedZone() -- FinalizeScan redraws the list when it's done
                 Roadmap:UpdateSidebar()
             end)
             
@@ -1395,10 +1442,10 @@ function Roadmap:UpdateSidebar()
     else
         local msg
         if not Roadmap.HasScanned then msg = L["Press Calculate Roadmap to rank dungeons by upgrades."]
-        elseif questTab and not Roadmap:GetSources().worldQuests then msg = L["World Quests is off in Scan Settings."]
+        elseif questTab and not Roadmap:GetSources().worldQuests then msg = L["World Quests is off in the Sources menu."]
         elseif Roadmap.ChainMode then
             -- Chaining zones fills the set: nothing left in range beats it.
-            msg = L["Your chain set already has the best upgrades in this level range. Raise the level range, or press Reset to start over."]
+            msg = L["Your set already has the best upgrades in this level range. Raise the level range, or clear your set."]
         else msg = L["No upgrades found in this level range."] end
         empty:SetText(msg)
         empty:Show()
@@ -1571,9 +1618,10 @@ function Roadmap:InitStatDropDownMenu(self, level)
         info.func = function()
             Roadmap.FocusStat = stat.id
             if SGJ.ViewRoadmap and SGJ.ViewRoadmap.StatDropDown then
-                UIDropDownMenu_SetText(SGJ.ViewRoadmap.StatDropDown, string.format(L["Focus: %s"], L[stat.name]))
+                SGJ.ViewRoadmap.StatDropDown:SetLabel(string.format(L["Focus: %s"], L[stat.name]))
             end
             print(string.format(L["SGJ Roadmap: Stat Focus set to %s. Click Calculate!"], L[stat.name]))
+            Roadmap:MarkStale(); Roadmap:RefreshUI()
         end
         UIDropDownMenu_AddButton(info, level)
     end
@@ -1584,17 +1632,15 @@ function Roadmap:RefreshProfileDisplay()
     if not dd then return end
     
     if Roadmap.OverrideSpec then
-        UIDropDownMenu_SetText(dd, string.format(L["Profile: %s"], Roadmap:GetPrettyName(Roadmap.OverrideSpec)))
+        dd:SetLabel(string.format(L["Profile: %s"], Roadmap:GetPrettyName(Roadmap.OverrideSpec)))
     else
         local _, name = SGJ.GetCurrentWeights()
-        UIDropDownMenu_SetText(dd, string.format(L["Profile: %s (Auto)"], Roadmap:GetPrettyName(name)))
+        dd:SetLabel(string.format(L["Profile: %s (Auto)"], Roadmap:GetPrettyName(name)))
     end
 end
 
 function Roadmap:InitializeVirtualGear()
-    if not next(Roadmap.VirtualGear) then
-        for i=1, 18 do Roadmap.VirtualGear[i] = GetInventoryItemLink("player", i) end
-    end
+    Roadmap:BuildSet() -- View.lua: your gear with the planned items in it
     Roadmap:UpdateRealGearCache()
 end
 
@@ -1606,78 +1652,21 @@ function Roadmap:UpdateRealGearCache()
     Roadmap.RealGearStats = stats or {}
 end
 
-function Roadmap:ResetVirtualGear()
-    Roadmap.VirtualGear = {}
-    for i=1, 18 do 
-        Roadmap.VirtualGear[i] = GetInventoryItemLink("player", i) 
-    end
-    Roadmap:UpdateRealGearCache()
-    Roadmap:RefreshUI()
-end
-
 function Roadmap:GetBaselineItem(slotID)
     if Roadmap.ChainMode then return Roadmap.VirtualGear[slotID] end
     return GetInventoryItemLink("player", slotID)
 end
 
-function Roadmap:ApplyBestUpgradesToVirtual()
-    for slotID, list in pairs(Roadmap.ScanResults) do
-        local idx = Roadmap.BestIndices[slotID] or 1
-        if idx > 0 and list[idx] and not Roadmap.IgnoredSlots[slotID] then
-            local bestItem = list[idx]
-            
-            if bestItem.gain > 0 then
-                local targetSlot = slotID
-                local partners = { [11]=12, [12]=11, [13]=14, [14]=13 }
-                local partnerSlot = partners[slotID]
-
-                if partnerSlot then
-                    local currentInPartner = Roadmap.VirtualGear[partnerSlot]
-                    local currentInSelf = Roadmap.VirtualGear[slotID]
-                    
-                    -- 1. Check for Unique Conflicts
-                    local isNewUnique = Roadmap:IsUnique(bestItem.link)
-                    local isPartnerSame = false
-                    if currentInPartner then
-                        local newID = tonumber(bestItem.link:match("item:(%d+)"))
-                        local partnerID = tonumber(currentInPartner:match("item:(%d+)"))
-                        if newID == partnerID then isPartnerSame = true end
-                    end
-
-                    -- 2. Deployment Logic
-                    if isNewUnique and isPartnerSame then
-                        -- Do nothing. You already have this unique ring in the other slot.
-                        targetSlot = nil 
-                    elseif currentInSelf and not currentInPartner then
-                        -- If our current slot is full but the other is empty, move there
-                        targetSlot = partnerSlot
-                    elseif currentInSelf and currentInPartner then
-                        -- Both slots full: Replace the one that results in the smaller gain
-                        -- (In this case, we default to the simulated slotID)
-                        targetSlot = slotID
-                    end
-                end
-
-                if targetSlot then
-                    Roadmap.VirtualGear[targetSlot] = bestItem.link
-                    
-                    -- Handle Weapon Logic
-                    if bestItem.pair then
-                        local partnerSlot = (slotID == 16) and 17 or 16
-                        Roadmap.VirtualGear[partnerSlot] = bestItem.pair
-                    end
-                    
-                    local _,_,_,_,_,_,_,_,loc = GetItemInfo(bestItem.link)
-                    if slotID == 16 and loc == "INVTYPE_2HWEAPON" then
-                        Roadmap.VirtualGear[17] = nil
-                    end
-                end
-            end
-        end
-    end
+-- The quest list kept from before its rewards went into the set: mark the ones in it now.
+function Roadmap:MarkChainTaken()
+    if not Roadmap.ChainTaken then return end
+    local inSet = {}
+    for _, link in pairs(Roadmap.VirtualGear) do if link then inSet[link] = true end end
+    for _, q in ipairs(Roadmap.ChainTaken.rows) do q.addedToChain = inSet[q.link] or false end
 end
 
-function Roadmap:SaveHistory() if SharpiesGearJudgeDB then SharpiesGearJudgeDB.RoadmapData = Roadmap.ScanResults end end
+-- Scan results aren't kept between sessions (nothing read them back): drop what older versions saved.
+function Roadmap:SaveHistory() if SharpiesGearJudgeDB then SharpiesGearJudgeDB.RoadmapData = nil end end
 function Roadmap:LoadHistory() 
     if SharpiesGearJudgeDB and SharpiesGearJudgeDB.RoadmapData then 
         Roadmap.ScanResults = SharpiesGearJudgeDB.RoadmapData 
@@ -1811,6 +1800,7 @@ end
 
 -- The player's current value and cap for each safety-cap rule. These come from the
 -- character, not the simulated gear, so a scan reads them once (Roadmap.CapCache).
+local capMemo
 local function ComputeCapRules(specName)
     local caps = { spec = specName, rules = {} }
     local _, playerClass = UnitClass("player")
@@ -1856,7 +1846,15 @@ function Roadmap:GetAdjustedScore(gearTable, weights, specName)
     local st = stats or {}
     local real = Roadmap.RealGearStats or {}
     local caps = Roadmap.CapCache
-    if not (caps and caps.spec == specName) then caps = ComputeCapRules(specName) end
+    if not (caps and caps.spec == specName) then
+        -- Outside a scan (My Set, wish list, details) a redraw scores many sets in one frame:
+        -- work the cap rules out once per frame and spec.
+        local now = GetTime()
+        if not (capMemo and capMemo.spec == specName and capMemo.at == now) then
+            capMemo = ComputeCapRules(specName); capMemo.at = now
+        end
+        caps = capMemo
+    end
 
     -- Forever: value hit on its true curve against the equipped total (same as the tooltips).
     if SGJ.IsForever and SGJ.ForeverHitCapCorrection and weights then
@@ -1992,6 +1990,7 @@ function Roadmap:GetSimulationGains(itemLink, defaultSlotID, weights, specName, 
 end
 
 function Roadmap:ResolveConflicts()
+    Roadmap.ZonePicks = nil
     Roadmap.BestIndices = {}
     Roadmap.ForcedPairs = {} -- Reset forced visuals
     
@@ -2100,13 +2099,102 @@ local currentWeights, currentSpec, currentBaseGear, currentBaseScore, currentBas
 local SCAN_SLICE_MS = 6 -- scan work per frame before yielding
 local scanSliceStart = 0
 
+-- Weights and spec of the last scan (or click), else the ones in use: for the table's item scores.
+function Roadmap:GetScanProfile()
+    if currentWeights then return currentWeights, currentSpec end
+    return Roadmap:GetActiveProfile()
+end
+
+-- Adds one upgrade to the all-zones results: an item found in several places is one entry
+-- with its best gain and every source.
+local function CollectResult(all, slotID, entry)
+    local slot = all[slotID]
+    if not slot then slot = {}; all[slotID] = slot end
+    local have = slot[entry.link]
+    if not have then
+        entry.sources = { entry.boss }
+        slot[entry.link] = entry
+        return
+    end
+    if entry.gain > have.gain then have.gain, have.pair = entry.gain, entry.pair end
+    if not have.questID then have.questID, have.choices = entry.questID, entry.choices end
+    have.reqLevel = math.min(have.reqLevel or 0, entry.reqLevel or 0)
+    for _, s in ipairs(have.sources) do if s == entry.boss then return end end
+    table_insert(have.sources, entry.boss)
+end
+
+local function SortedResults(all)
+    local out = {}
+    for slotID, byLink in pairs(all) do
+        local list = {}
+        for _, e in pairs(byLink) do list[#list + 1] = e end
+        table_sort(list, function(a, b) if a.gain ~= b.gain then return a.gain > b.gain end return a.link < b.link end)
+        out[slotID] = list
+    end
+    return out
+end
+
 -- Inside the scan coroutine, yield once this frame's time budget is used up.
 -- Direct calls (sidebar click) run on the main thread and never yield.
 local function ScanSliceCheck()
-    local co = Roadmap.ScanCo
-    if co and coroutine.running() == co and debugprofilestop() - scanSliceStart > SCAN_SLICE_MS then
+    local co = coroutine.running()
+    if co and (co == Roadmap.ScanCo or co == Roadmap.ZoneCo) and debugprofilestop() - scanSliceStart > SCAN_SLICE_MS then
         coroutine.yield()
     end
+end
+
+-- Cross-zone weapon pairs (2026-12-13). Wearing a two-hander, a one-hander only beats it with an off-hand, and each
+-- zone could only pair it with its own off-hands, so a staff Mage saw only staves. A full scan keeps every one-hander
+-- and off-hand it simulates (Roadmap.PendingWeapons); at the end the best few of each, from any zone, are scored
+-- together, and a pair that beats the two-hander goes in both slots (each row "Paired With" the other).
+local PAIR_TOP = 8
+function Roadmap:PairWeaponsAcrossZones(all, cand)
+    if not (all and cand and currentBaseGear and currentWeights and currentBaseScore) then return end
+    if Roadmap.IgnoredSlots[16] or Roadmap.IgnoredSlots[17] then return end
+    local function Top(map, slot)
+        local list = {}
+        for _, e in pairs(map) do
+            if not e.solo then e.solo = Roadmap:GetAdjustedScore({ [slot] = e.link }, currentWeights, currentSpec) or 0 end
+            list[#list + 1] = e
+            ScanSliceCheck()
+        end
+        table_sort(list, function(a, b) if a.solo ~= b.solo then return a.solo > b.solo end return a.link < b.link end)
+        while #list > PAIR_TOP do table.remove(list) end
+        return list
+    end
+    local mhs, ohs = Top(cand.mh, 16), Top(cand.oh, 17)
+    if #mhs == 0 or #ohs == 0 then return end
+    local eps = SGJ.VERDICT_EPS or 0.01
+    local sim, best = {}, {}
+    for _, m in ipairs(mhs) do
+        local mid = tonumber(m.link:match("item:(%d+)"))
+        for _, o in ipairs(ohs) do
+            local oid = tonumber(o.link:match("item:(%d+)"))
+            local sameUnique = mid and oid and mid == oid and Roadmap:IsUnique(m.link)
+            local sameChoice = m.group and o.group and m.group == o.group
+            if m.link ~= o.link and not sameUnique and not sameChoice then
+                table_wipe(sim)
+                for k, v in pairs(currentBaseGear) do sim[k] = v end
+                sim[16], sim[17] = m.link, o.link
+                local gain = (Roadmap:GetAdjustedScore(sim, currentWeights, currentSpec) or 0) - currentBaseScore
+                if gain > eps then
+                    if not best[m] or gain > best[m].gain then best[m] = { gain = gain, with = o } end
+                    if not best[o] or gain > best[o].gain then best[o] = { gain = gain, with = m } end
+                end
+            end
+            ScanSliceCheck()
+        end
+    end
+    local function Put(slot, list)
+        for _, e in ipairs(list) do
+            local b = best[e]
+            if b then
+                CollectResult(all, slot, { link = e.link, gain = b.gain, pair = b.with.link, src = e.src, boss = e.boss,
+                    reqLevel = e.reqLevel, badgeCost = e.badgeCost, questID = e.questID, choices = e.choices, group = e.group })
+            end
+        end
+    end
+    Put(16, mhs); Put(17, ohs)
 end
 
 local function ZoneLootTable(zoneKey)
@@ -2126,6 +2214,308 @@ local function RequestItemData(ids)
     return missing
 end
 
+-- [[ RANDOM-SUFFIX GEAR (WoW Forever, D6_Suffix_Forever.lua) ]]
+-- A suffix ("of the Bear") is a bonus list of the item's bonus tree. Each suffix is its own link, scored
+-- like any item. A quick score (GetItemStats + the core's item score) first drops the suffixes that can't
+-- beat what you wear, then the best few per slot get the full set simulation.
+local SUFFIX_LEVEL_WINDOW = 12  -- the Auction House row looks at items up to this many levels below your range's top
+local SUFFIX_SLOT_CAP = 12      -- most suffix links per slot and zone that get the full simulation
+local SUFFIX_MARGIN = 0.97      -- keep a suffix whose quick score is within 3% of what you wear (sets, caps)
+local GetStatsFn = (C_Item and C_Item.GetItemStats) or GetItemStats
+
+local function SuffixTree(itemID)
+    local t = ns.SuffixItemTree and ns.SuffixItemTree[itemID]
+    return t and ns.SuffixTrees and ns.SuffixTrees[t]
+end
+Roadmap.SuffixTree = SuffixTree
+
+local function SuffixLink(itemID, bonusListID)
+    return "item:" .. itemID .. "::::::::::::1:" .. bonusListID
+end
+
+-- A suffix's stats without asking the game for each item x suffix (that was 13-17k GetItemStats calls per
+-- Calculate). A suffix stat is round(budget * share / 10000), with each item's budget shipped in D6
+-- (ns.SuffixBudget). The game is asked once per suffix, on the item with the biggest budget that has it
+-- (ns.SuffixSample, so rounding hardly matters), and once per item for its armor and weapon DPS. Both are
+-- kept for the session: client data doesn't change while you play. Until they're known, the item's own
+-- link is asked, as before.
+local suffixShare, suffixBase = {}, {}
+local BASE_KEYS = { RESISTANCE0_NAME = true, ITEM_MOD_DAMAGE_PER_SECOND_SHORT = true }
+local estStats = {}
+local function ReadStats(itemID, bonusListID)
+    local ok, stats = pcall(GetStatsFn, SuffixLink(itemID, bonusListID))
+    if ok and type(stats) == "table" and next(stats) then return stats end
+    return nil
+end
+local function LearnShare(bonusListID)
+    local id = ns.SuffixSample and ns.SuffixSample[bonusListID]
+    local budget = id and ns.SuffixBudget and ns.SuffixBudget[id]
+    if not budget then suffixShare[bonusListID] = false; return end
+    local stats = ReadStats(id, bonusListID)
+    if not stats then
+        if C_Item and C_Item.RequestLoadItemDataByID then pcall(C_Item.RequestLoadItemDataByID, id) end
+        return -- not loaded yet: try again next time
+    end
+    local share = {}
+    for k, v in pairs(stats) do if not BASE_KEYS[k] and type(v) == "number" then share[k] = v / budget end end
+    suffixShare[bonusListID] = share
+end
+local function SuffixStats(itemID, bonusListID)
+    local budget = ns.SuffixBudget and ns.SuffixBudget[itemID]
+    if budget and suffixShare[bonusListID] == nil then LearnShare(bonusListID) end
+    local share, base = suffixShare[bonusListID], suffixBase[itemID]
+    if not (budget and share and base) then
+        local stats = ReadStats(itemID, bonusListID)
+        if stats and budget and not base then
+            base = {}
+            for k, v in pairs(stats) do if BASE_KEYS[k] then base[k] = v end end
+            suffixBase[itemID] = base
+        end
+        return stats
+    end
+    for k in pairs(estStats) do estStats[k] = nil end
+    for k, v in pairs(base) do estStats[k] = v end
+    for k, v in pairs(share) do estStats[k] = (estStats[k] or 0) + math.floor(v * budget + 0.5) end
+    return estStats
+end
+
+-- Where an Auction House row item comes from: crafted, a named boss, one dungeon, or a world drop.
+function Roadmap.SuffixSourceText(info)
+    if info.craft then return string.format(L["Crafted: %s"], L[info.craft]) end
+    if info.source then
+        return info.zone and (info.source .. ", " .. L[info.zone]) or info.source
+    end
+    if info.zone then return string.format(L["Drops in %s"], L[info.zone]) end
+    return info.rare and L["World drop (rarely on the AH)"] or L["World drop"]
+end
+
+-- ============================================================
+-- VENDOR GEAR (WoW Forever, D7_Vendors_Forever.lua). With QuestieDB installed, its vendor
+-- list adds sellers and the vendor's map coordinates.
+-- ============================================================
+function Roadmap.FormatMoney(copper)
+    copper = math.floor((copper or 0) + 0.5)
+    local g, s, c = math.floor(copper / 10000), math.floor(copper / 100) % 100, copper % 100
+    local t = {}
+    if g > 0 then t[#t + 1] = g .. "|cffffd700g|r" end
+    if s > 0 or g > 0 then t[#t + 1] = s .. "|cffc7c7cfs|r" end
+    if g < 10 and (c > 0 or copper < 100) then t[#t + 1] = c .. "|cffeda55fc|r" end
+    return table.concat(t, " ")
+end
+
+local function QuestieNpc(id, field)
+    if type(_G.NpcDB) ~= "table" or not _G.NpcDB.Get then return nil end
+    local ok, v = pcall(_G.NpcDB.Get, id, field)
+    return ok and v or nil
+end
+
+-- Standing with a faction (game standing ID: 4 Neutral, 5 Friendly ... 8 Exalted) and its name.
+local function FactionStanding(factionID)
+    if C_Reputation and C_Reputation.GetFactionDataByID then
+        local ok, d = pcall(C_Reputation.GetFactionDataByID, factionID)
+        if ok and type(d) == "table" and d.reaction then return d.reaction, d.name end
+    end
+    if GetFactionInfoByID then
+        local ok, name, _, standing = pcall(GetFactionInfoByID, factionID)
+        if ok and standing then return standing, name end
+    end
+    return nil, nil
+end
+
+local function PlayerPvPRank()
+    local r = tonumber(UnitPVPRank and UnitPVPRank("player")) or 0
+    if GetPVPLifetimeStats then
+        local ok, _, _, best = pcall(GetPVPLifetimeStats)
+        if ok and type(best) == "number" and best > r then r = best end
+    end
+    return r
+end
+
+-- What stops this character buying it now: reputation text, PvP rank text (nil when nothing does).
+local function VendorGate(info)
+    local rep, rank
+    if info.faction and info.standing then
+        local cur, name = FactionStanding(info.faction)
+        if not cur or cur < info.standing then
+            name = name or (ns.VendorFaction and ns.VendorFaction[info.faction]) or "?"
+            local need = _G["FACTION_STANDING_LABEL" .. info.standing] or tostring(info.standing)
+            local have = cur and _G["FACTION_STANDING_LABEL" .. cur]
+            rep = have and string.format(L["Requires %s with %s (you: %s)"], need, name, have)
+                or string.format(L["Requires %s with %s"], need, name)
+        end
+    end
+    if info.pvpRank and PlayerPvPRank() < info.pvpRank then
+        local rankName = GetPVPRankInfo and GetPVPRankInfo(info.pvpRank)
+        if type(rankName) ~= "string" then rankName = tostring(info.pvpRank) end
+        rank = string.format(L["Requires PvP rank: %s"], rankName)
+    end
+    return rep, rank
+end
+function Roadmap.VendorCanBuyNow(info)
+    local rep, rank = VendorGate(info)
+    return not rep and not rank
+end
+
+local function ZoneName(areaID)
+    if not areaID or areaID <= 0 then return nil end
+    if C_Map and C_Map.GetAreaInfo then
+        local ok, n = pcall(C_Map.GetAreaInfo, areaID)
+        if ok and type(n) == "string" and n ~= "" then return n end
+    end
+    return ns.VendorZone and ns.VendorZone[areaID] and L[ns.VendorZone[areaID]] or nil
+end
+
+-- The vendor this character can use: our list first, then QuestieDB's (name, zone, x, y).
+local function PickVendor(itemID, info)
+    local letter = UnitFactionGroup("player") == "Horde" and "H" or "A"
+    for _, id in ipairs(info.vendors or {}) do
+        local n = ns.VendorNPC and ns.VendorNPC[id]
+        if n and ((letter == "A" and n[3]) or (letter == "H" and n[4])) then
+            return id, (ns.VendorNPCLocal and ns.VendorNPCLocal[id]) or n[1], n[2]
+        end
+    end
+    if type(_G.ItemDB) == "table" and _G.ItemDB.Get then
+        local ok, list = pcall(_G.ItemDB.Get, itemID, "vendors")
+        for _, id in ipairs(ok and type(list) == "table" and list or {}) do
+            local friendly = QuestieNpc(id, "friendlyToFaction")
+            if type(friendly) == "string" and friendly:find(letter, 1, true) then -- nil: hostile to both
+                local name = QuestieNpc(id, "name")
+                if type(name) == "string" then return id, (ns.VendorNPCLocal and ns.VendorNPCLocal[id]) or name, QuestieNpc(id, "zoneID") end
+            end
+        end
+    end
+    local first = info.vendors and info.vendors[1]
+    local n = first and ns.VendorNPC and ns.VendorNPC[first]
+    if n then return first, (ns.VendorNPCLocal and ns.VendorNPCLocal[first]) or n[1], n[2] end
+end
+
+-- "Vendor: Zippie Fizzbolt, Winterspring (61, 38), 6g 14s 90c" and what you still need.
+function Roadmap.VendorSourceText(itemID, info)
+    local npc, name, zone = PickVendor(itemID, info)
+    local parts = { string.format(L["Vendor: %s"], name or "?") }
+    local zname = ZoneName(type(zone) == "number" and zone or nil)
+    if zname then
+        local spawns = npc and QuestieNpc(npc, "spawns")
+        local at = type(spawns) == "table" and spawns[zone] and spawns[zone][1]
+        if type(at) == "table" and type(at[1]) == "number" and type(at[2]) == "number" and at[1] >= 0 then
+            zname = string.format("%s (%d, %d)", zname, at[1], at[2])
+        end
+        parts[#parts + 1] = zname
+    end
+    if info.price and info.price > 1 then parts[#parts + 1] = Roadmap.FormatMoney(info.price) end
+    local text = table.concat(parts, ", ")
+    local rep, rank = VendorGate(info)
+    if rep then text = text .. " · " .. rep end
+    if rank then text = text .. " · " .. rank end
+    return text
+end
+
+-- ============================================================
+-- CRAFTED GEAR (WoW Forever, D8_Crafted_Forever.lua): the skill it needs and where the
+-- recipe comes from. Recipe sources are our own list (Wowhead Forever), no QuestieDB.
+-- ============================================================
+local craftRanks, craftRanksAt = {}, -100
+local function CraftRank(prof)
+    local now = GetTime and GetTime() or 0
+    if now - craftRanksAt > 5 then craftRanks, craftRanksAt = {}, now end
+    if craftRanks[prof] == nil then
+        local name = ns.CraftProfession and ns.CraftProfession[prof]
+        craftRanks[prof] = (name and ProfessionRank(name)) or false
+    end
+    return craftRanks[prof] or nil
+end
+
+-- Gear that binds when made needs the profession; "Only My Professions" leaves out the rest too.
+function Roadmap.CraftAllowed(info)
+    local has = info.prof and CraftRank(info.prof) ~= nil
+    if info.bop and not has then return false end
+    if Roadmap:GetSources().craftedMine and not has then return false end
+    return true
+end
+
+local function NpcLocalName(id, english)
+    return (id and ns.VendorNPCLocal and ns.VendorNPCLocal[id]) or english
+end
+
+-- A recipe vendor this character's faction can use (our list only).
+local function RecipeVendor(rec)
+    local letter = UnitFactionGroup("player") == "Horde" and "H" or "A"
+    for _, id in ipairs(rec.vendors or {}) do
+        local n = ns.VendorNPC and ns.VendorNPC[id]
+        if n and ((letter == "A" and n[3]) or (letter == "H" and n[4])) then return id, n end
+    end
+end
+
+local function QuestTitle(questID)
+    if C_QuestLog and C_QuestLog.GetTitleForQuestID then
+        local ok, t = pcall(C_QuestLog.GetTitleForQuestID, questID)
+        if ok and type(t) == "string" and t ~= "" then return t end
+    end
+    local qi = SGJ.QuestInfo and SGJ.QuestInfo[questID]
+    return qi and type(qi.name) == "string" and qi.name or nil
+end
+
+-- Where the recipe comes from: a vendor, a quest, an NPC that drops it, or a world drop.
+local function RecipeSourceText(rid)
+    local rec = ns.CraftRecipe and ns.CraftRecipe[rid]
+    if rec then
+        local id, n = RecipeVendor(rec)
+        if id then
+            local parts = { string.format(L["Recipe sold by %s"], NpcLocalName(id, n[1])) }
+            local zname = ZoneName(n[2])
+            if zname then parts[#parts + 1] = zname end
+            if rec.price and rec.price > 1 then parts[#parts + 1] = Roadmap.FormatMoney(rec.price) end
+            return table.concat(parts, ", ")
+        end
+        if rec.quest then
+            local title = QuestTitle(rec.quest)
+            return title and string.format(L["Recipe from the quest %s"], title) or L["Recipe from a quest"]
+        end
+        if rec.dropName then
+            local zname = ZoneName(rec.dropZone)
+            local local_ = rec.dropNpc and ns.VendorNPCLocal and ns.VendorNPCLocal[rec.dropNpc]
+            local isEnglish = (GetLocale and GetLocale() or "enUS"):sub(1, 2) == "en"
+            local name = local_ or (isEnglish and rec.dropName) or nil
+            if name then
+                return zname and string.format(L["Recipe drops from %s"], name) .. ", " .. zname
+                    or string.format(L["Recipe drops from %s"], name)
+            end
+            if zname then return string.format(L["Recipe drops in %s"], zname) end
+        end
+        if rec.worldDrop then return L["Recipe: world drop"] end
+        if rec.vendors and rec.vendors[1] then  -- only the other faction sells it
+            local n = ns.VendorNPC and ns.VendorNPC[rec.vendors[1]]
+            if n then return string.format(L["Recipe sold by %s"], NpcLocalName(rec.vendors[1], n[1])) end
+        end
+    end
+    local name = GetItemInfo(rid)
+    if not name and C_Item and C_Item.RequestLoadItemDataByID then pcall(C_Item.RequestLoadItemDataByID, rid) end
+    return type(name) == "string" and string.format(L["Recipe: %s"], name) or L["Needs a recipe"]
+end
+
+-- "Crafted: Leatherworking 125 (you: 90) · Trainer, 1g 50s"
+function Roadmap.CraftSourceText(itemID, info)
+    local profName = ns.CraftProfession and ns.CraftProfession[info.prof] or "?"
+    local text = string.format(L["Crafted: %s"], L[profName] .. " " .. (info.skill or 0))
+    local rank = info.prof and CraftRank(info.prof)
+    if rank and rank < (info.skill or 0) then text = text .. " " .. string.format(L["(you: %d)"], rank) end
+    local how
+    if info.trainer then
+        how = info.trainer > 0 and (L["Trainer"] .. ", " .. Roadmap.FormatMoney(info.trainer)) or L["Trainer"]
+    elseif info.recipe then
+        how = RecipeSourceText(info.recipe)
+    elseif info.questTaught then
+        how = L["Learned from a quest"]
+    end
+    return how and (text .. " · " .. how) or text
+end
+
+-- Auction House and Crafted row items outside the level window aren't requested or scanned.
+local function SuffixRowSkips(zoneKey, info, maxLvl)
+    local meta = ZONE_META[zoneKey]
+    return meta and (meta.suffix or meta.crafted) and info.reqLevel and info.reqLevel < maxLvl - SUFFIX_LEVEL_WINDOW
+end
+
 local function CountMissing(ids)
     local n = 0
     for _, id in ipairs(ids) do
@@ -2136,9 +2526,49 @@ end
 
 -- Stops a running scan so a new one never runs alongside it.
 function Roadmap:CancelScan()
+    Roadmap:CancelZoneScan()
     if Roadmap.ScanTicker then Roadmap.ScanTicker:Cancel() end
     Roadmap.ScanTicker = nil
     Roadmap.ScanCo = nil
+    Roadmap.PendingResults = nil
+    Roadmap.PendingWeapons = nil
+end
+
+function Roadmap:CancelZoneScan()
+    if Roadmap.ZoneTicker then Roadmap.ZoneTicker:Cancel() end
+    Roadmap.ZoneTicker, Roadmap.ZoneCo = nil, nil
+end
+
+-- A zone clicked in the sidebar: scored in the same time slices as Calculate, so a big row (the
+-- Auction House's 1,600 items) spreads over a few frames instead of freezing one. During a full
+-- scan it runs at once, as before.
+function Roadmap:ScanSelectedZone()
+    local key = Roadmap.SelectedZone
+    if not key then return end
+    Roadmap:CancelZoneScan()
+    if Roadmap.ScanCo or not (coroutine and debugprofilestop) then
+        Roadmap:ScanZoneData(key, Roadmap.UseLevelFilter)
+        Roadmap:FinalizeScan()
+        return
+    end
+    local co = coroutine.create(function()
+        Roadmap:ScanZoneData(key, Roadmap.UseLevelFilter)
+        if Roadmap.SelectedZone == key then Roadmap:FinalizeScan() end
+    end)
+    Roadmap.ZoneCo = co
+    local function Step()
+        scanSliceStart = debugprofilestop()
+        local ok, err = coroutine.resume(co)
+        if not ok then print(L["SGJ Error:"], err) end
+        return coroutine.status(co) == "dead"
+    end
+    if Step() then Roadmap.ZoneCo = nil; return end -- small zones finish in the first slice
+    local ticker
+    ticker = C_Timer.NewTicker(0.01, function()
+        if Roadmap.ZoneCo ~= co then ticker:Cancel(); return end
+        if Step() then ticker:Cancel(); Roadmap.ZoneTicker, Roadmap.ZoneCo = nil, nil end
+    end)
+    Roadmap.ZoneTicker = ticker
 end
 
 -- A scan setting changed while scanning: stop and drop the half-built leaderboard.
@@ -2150,10 +2580,12 @@ function Roadmap:AbortScan()
     if SGJ.ViewRoadmap and SGJ.ViewRoadmap.ProgressBar then SGJ.ViewRoadmap.ProgressBar:Hide() end
 end
 
-function Roadmap:PerformSmartScan()
+-- keepOther: only the planned set changed, so the results against your own gear still hold.
+function Roadmap:PerformSmartScan(keepOther)
     local weights, specName = Roadmap:GetActiveProfile()
     if not weights then print(L["SGJ: No Stat Profile Found!"]); return end
     Roadmap:CancelScan()
+    if not keepOther then Roadmap.ModeCache = {} end
 
     Roadmap.BaseStale = false
     currentWeights = weights
@@ -2181,18 +2613,31 @@ function Roadmap:StartCoroutineScan()
 
     local total = #zonesToScan
     local current = 0
+    Roadmap.PendingResults = {} -- becomes AllResults when the scan ends
+    Roadmap.PendingWeapons = { mh = {}, oh = {} } -- one-handers and off-hands for the cross-zone pairs
 
     -- Request every item first so uncached items aren't silently skipped.
     local ids, seen = {}, {}
+    local _, scanMax = Roadmap:GetLevelRange()
     for _, zData in ipairs(zonesToScan) do
         local lootTable = ZoneLootTable(zData.key)
         if lootTable then
-            for itemID in pairs(lootTable) do
-                if not seen[itemID] then seen[itemID] = true; ids[#ids + 1] = itemID end
+            for itemID, info in pairs(lootTable) do
+                local zm = ZONE_META[zData.key]
+                local skip = SuffixRowSkips(zData.key, info, scanMax) or (Roadmap.UseLevelFilter and info.reqLevel and info.reqLevel > scanMax and zm and (zm.suffix or zm.crafted))
+                    or (zm and zm.crafted and not Roadmap.CraftAllowed(info))
+                if not seen[itemID] and not skip then seen[itemID] = true; ids[#ids + 1] = itemID end
             end
         end
     end
     local pending = RequestItemData(ids)
+    -- Random-suffix items: the items each suffix's stat shares are read from (see SuffixStats). Asked for,
+    -- not waited on: until they arrive the scan reads each item's own link.
+    if ns.SuffixSample and C_Item and C_Item.RequestLoadItemDataByID then
+        for _, id in pairs(ns.SuffixSample) do
+            if not seen[id] and not GetItemInfo(id) then seen[id] = true; pcall(C_Item.RequestLoadItemDataByID, id) end
+        end
+    end
 
     local function AddRanking(zData, score, bestLink, topItems, extra)
         if score and score > 0 then
@@ -2256,9 +2701,16 @@ function Roadmap:StartCoroutineScan()
         Roadmap.HasScanned = true
         Roadmap.Scanning = false
         Roadmap.CapCache = nil
+        Roadmap:PairWeaponsAcrossZones(Roadmap.PendingResults, Roadmap.PendingWeapons)
+        Roadmap.PendingWeapons = nil
+        Roadmap.AllResults = SortedResults(Roadmap.PendingResults or {})
+        Roadmap.PendingResults = nil
+        Roadmap.ResultsStale = Roadmap.BaseStale and true or false -- gear swapped while it ran
         Roadmap:UpdateSidebar()
+        Roadmap:PickFirstDetail()
+        Roadmap:RefreshUI()
         if SGJ.ViewRoadmap.ProgressBar then SGJ.ViewRoadmap.ProgressBar:Hide() end
-        print(string.format(L["SGJ: Checked %d dungeons. Leaderboard updated."], total))
+        -- No chat line: the bar and the list show the scan is done (it printed on every Calculate and view switch).
     end)
 
     local ticker
@@ -2289,6 +2741,7 @@ function Roadmap:ScanZoneData(zoneKey, applySmartFilter, missOut)
     if not lootTable then return end
 
     local inScan = Roadmap.ScanCo and coroutine.running() == Roadmap.ScanCo
+    local collect = inScan and Roadmap.PendingResults or nil
 
     -- Gear or level changed since the last snapshot (Roadmap.BaseStale): rebuild the
     -- weights and base gear, but never in the middle of a running scan.
@@ -2322,6 +2775,66 @@ function Roadmap:ScanZoneData(zoneKey, applySmartFilter, missOut)
     local candidatesOH = {}
     local itemsToSim = {}
 
+    -- Random-suffix items: quick-score every suffix against what you wear (or plan) in its slot(s).
+    local suffixPending, wornQuick = {}, {}
+    local function QuickScore(link, slotID)
+        if not link or not MSC or not MSC.GetItemScore then return nil end
+        local ok, stats = pcall(GetStatsFn, link)
+        if not ok or type(stats) ~= "table" then return nil end
+        return MSC.GetItemScore(stats, currentWeights, currentSpec, slotID) or 0
+    end
+    local function SuffixQuick(itemID, bonusListID, slotID)
+        if not MSC or not MSC.GetItemScore then return nil end
+        local stats = SuffixStats(itemID, bonusListID)
+        if not stats then return nil end
+        return MSC.GetItemScore(stats, currentWeights, currentSpec, slotID) or 0
+    end
+    local function WornQuick(slotID)
+        if wornQuick[slotID] == nil then
+            local worn = currentBaseGear and currentBaseGear[slotID]
+            wornQuick[slotID] = worn and QuickScore(worn, slotID) or 0
+        end
+        return wornQuick[slotID]
+    end
+    -- Crafted random-suffix items: crafting gives a random suffix, so the item is one row worth the
+    -- average over all its suffixes (each counted as equally likely; the odds aren't published). A
+    -- suffix that can't beat your gear adds 0 (you'd keep what you wear). Only those that might are simulated.
+    local craftGroups = {}
+    local function QueueCraftSuffixes(itemID, equipLoc, info, tree)
+        local slotID = Roadmap:GetSlotFromLoc(equipLoc)
+        if not slotID then return end
+        local bar = WornQuick(slotID)
+        local other = (slotID == 11 and 12) or (slotID == 13 and 14)
+            or (equipLoc == "INVTYPE_WEAPON" and Roadmap:CanDualWield() and 17) or nil
+        if other then bar = math.min(bar, WornQuick(other)) end
+        local g = { id = itemID, loc = equipLoc, info = info, n = #tree, links = {}, slots = {} }
+        for _, bonusListID in ipairs(tree) do
+            local slink = SuffixLink(itemID, bonusListID)
+            local q = SuffixQuick(itemID, bonusListID, slotID)
+            if q and q > 0 and q >= bar * SUFFIX_MARGIN then g.links[#g.links + 1] = slink end
+            ScanSliceCheck()
+        end
+        if #g.links > 0 then craftGroups[#craftGroups + 1] = g end
+    end
+
+    local function QueueSuffixes(pending, itemID, equipLoc, info, tree)
+        local slotID = Roadmap:GetSlotFromLoc(equipLoc)
+        if not slotID then return end
+        local bar = WornQuick(slotID)
+        -- Rings, trinkets and dual-wield one-handers: beat the weaker of the two
+        local other = (slotID == 11 and 12) or (slotID == 13 and 14)
+            or (equipLoc == "INVTYPE_WEAPON" and Roadmap:CanDualWield() and 17) or nil
+        if other then bar = math.min(bar, WornQuick(other)) end
+        for _, bonusListID in ipairs(tree) do
+            local slink = SuffixLink(itemID, bonusListID)
+            local q = SuffixQuick(itemID, bonusListID, slotID)
+            if q and q > 0 and q >= bar * SUFFIX_MARGIN then
+                pending[#pending + 1] = { id = itemID, slink = slink, loc = equipLoc, info = info, q = q, slot = slotID }
+            end
+            ScanSliceCheck()
+        end
+    end
+
     local _, playerClass = UnitClass("player")
     local playerFaction = UnitFactionGroup("player")
     local playerRace = select(2, UnitRace("player"))
@@ -2331,9 +2844,19 @@ function Roadmap:ScanZoneData(zoneKey, applySmartFilter, missOut)
     local raceBlocked = zoneMeta and zoneMeta.race and select(2, UnitRace("player")) ~= zoneMeta.race
     -- Quest zones ("<Zone> Quests" rows) also get a per-quest list, a set score and counts.
     local isQuestRow = zoneMeta and IsWorldQuestZone(zoneKey, zoneMeta) or false
-    -- Holiday and profession rows list their quests at 60, but any level can do them.
-    local questLevelExempt = HOLIDAY_ROWS[zoneKey] or ProfessionOfRow(zoneKey)
+    -- Holiday rows list their quests at 60, but any level can do them. Profession quests have
+    -- real levels (the Rare Fish quests are 60), so the level range applies to them.
+    local questLevelExempt = HOLIDAY_ROWS[zoneKey]
     local hiddenDone, hiddenOther, choiceTotal = {}, {}, {}
+    -- Chain Mode: a choose-one quest whose reward is in the set offers no other reward.
+    local chosen = {}
+    if Roadmap.ChainMode then
+        for _, link in pairs(Roadmap.VirtualGear) do
+            local id = link and tonumber(link:match("item:(%d+)"))
+            local info = id and lootTable[id]
+            if info and info.choice then chosen[info.choice] = id end
+        end
+    end
 
     for itemID, info in pairs(lootTable) do
         if info.choice then choiceTotal[info.choice] = (choiceTotal[info.choice] or 0) + 1 end
@@ -2346,6 +2869,9 @@ function Roadmap:ScanZoneData(zoneKey, applySmartFilter, missOut)
         end
         local allowed = not raceBlocked
         if applySmartFilter and info.reqLevel and info.reqLevel > maxLvl then allowed = false end
+        if allowed and SuffixRowSkips(zoneKey, info, maxLvl) then allowed = false end
+        if allowed and zoneMeta and zoneMeta.vendor and Roadmap:GetSources().vendorsNow and not Roadmap.VendorCanBuyNow(info) then allowed = false end
+        if allowed and zoneMeta and zoneMeta.crafted and not Roadmap.CraftAllowed(info) then allowed = false end
         -- Quest rewards often need a lower level than their quest: skip quests that can't be
         -- picked up by the top of the range, or that are more than 3 levels above it (red).
         if applySmartFilter and allowed and info.questID and not questLevelExempt then
@@ -2363,6 +2889,9 @@ function Roadmap:ScanZoneData(zoneKey, applySmartFilter, missOut)
         if allowed and info.questID and QuestLockedOut(info.questID) then allowed = false end
         -- Dungeon rows mix boss loot and quest rewards; the source checkboxes pick which.
         if allowed and not ItemSourceAllowed(zoneKey, ZONE_META[zoneKey], info) then allowed = false end
+        if allowed and info.choice and chosen[info.choice] and chosen[info.choice] ~= itemID then allowed = false end
+        -- "Ignore this item" in the details panel
+        if allowed and Roadmap:IsItemIgnored(itemID) then allowed = false end
         
         if allowed then
             local itemPhase = info.phase
@@ -2386,9 +2915,17 @@ function Roadmap:ScanZoneData(zoneKey, applySmartFilter, missOut)
                      local isTank2H = (equipLoc == "INVTYPE_2HWEAPON" and Roadmap:IsShieldTankSpec(currentSpec))
                      
                      if not isHunterThrown and not isTank2H then
-                         if equipLoc == "INVTYPE_WEAPON" or equipLoc == "INVTYPE_WEAPONMAINHAND" then table.insert(candidates1H, link) end
-                         if Roadmap:IsOffhandCandidate(link) then table.insert(candidatesOH, link) end
-                         table.insert(itemsToSim, {id=itemID, link=link, loc=equipLoc, info=info})
+                         local tree = SuffixTree(itemID)
+                         if tree and zoneMeta and zoneMeta.crafted then
+                             QueueCraftSuffixes(itemID, equipLoc, info, tree)
+                         elseif tree then
+                             -- Random-suffix item: one candidate per suffix that might beat your gear
+                             QueueSuffixes(suffixPending, itemID, equipLoc, info, tree)
+                         else
+                             if equipLoc == "INVTYPE_WEAPON" or equipLoc == "INVTYPE_WEAPONMAINHAND" then table.insert(candidates1H, link) end
+                             if Roadmap:IsOffhandCandidate(link) then table.insert(candidatesOH, link) end
+                             table.insert(itemsToSim, {id=itemID, link=link, loc=equipLoc, info=info})
+                         end
                      end
                      
                  end
@@ -2398,6 +2935,32 @@ function Roadmap:ScanZoneData(zoneKey, applySmartFilter, missOut)
              end
         end
         ScanSliceCheck()
+    end
+
+    -- The best few suffix links per slot go on to the full simulation, each as its own item.
+    if #suffixPending > 0 then
+        table_sort(suffixPending, function(a, b) if a.q ~= b.q then return a.q > b.q end return a.slink < b.slink end)
+        local perSlot = {}
+        for _, s in ipairs(suffixPending) do
+            local n = (perSlot[s.slot] or 0) + 1
+            if n <= SUFFIX_SLOT_CAP then
+                perSlot[s.slot] = n
+                local _, hl = GetItemInfo(s.slink)
+                local link = hl or s.slink
+                if s.loc == "INVTYPE_WEAPON" or s.loc == "INVTYPE_WEAPONMAINHAND" then table.insert(candidates1H, link) end
+                if Roadmap:IsOffhandCandidate(link) then table.insert(candidatesOH, link) end
+                table.insert(itemsToSim, { id = s.id, link = link, loc = s.loc, info = s.info, suffix = true })
+            end
+        end
+    end
+
+    -- Crafted suffix groups: every suffix that might beat your gear is simulated (not a fill candidate:
+    -- you can't pick which one you get).
+    for _, g in ipairs(craftGroups) do
+        for _, slink in ipairs(g.links) do
+            local _, hl = GetItemInfo(slink)
+            table.insert(itemsToSim, { id = g.id, link = hl or slink, loc = g.loc, info = g.info, group = g })
+        end
     end
 
     local fillMH, fillOH = nil, nil
@@ -2416,40 +2979,112 @@ function Roadmap:ScanZoneData(zoneKey, applySmartFilter, missOut)
         end
     end
     
+    -- Where an item comes from, for its rows ("Boss (Zone)")
+    local function SourceText(data)
+        local src = data.info.source
+        if zoneMeta and zoneMeta.suffix then src = Roadmap.SuffixSourceText(data.info) end
+        if zoneMeta and zoneMeta.vendor then src = Roadmap.VendorSourceText(data.id, data.info) end
+        if zoneMeta and zoneMeta.crafted then src = Roadmap.CraftSourceText(data.id, data.info) end
+        if src and data.info.dungeonQuest then src = string.format(L["Quest: %s"], src) end
+        return src or L["Zone Drop"]
+    end
+    local function BossText(src)
+        return src .. " (" .. ZoneDisplayName(ZONE_META[zoneKey] and ZONE_META[zoneKey].name or zoneKey) .. ")"
+    end
+
+    -- Cross-zone weapon pairs: while a full scan runs and you wear a two-hander, keep each one-hander and off-hand
+    local pairCand = collect and Roadmap.PendingWeapons or nil
+    if pairCand then
+        local mh = currentBaseGear and currentBaseGear[16]
+        if not (mh and select(9, GetItemInfo(mh)) == "INVTYPE_2HWEAPON") or Roadmap:IsStrictTwoHandSpec(currentSpec) then pairCand = nil end
+    end
+    local function KeepForPairs(data)
+        if not pairCand or data.group then return end
+        local kinds = {}
+        if data.loc == "INVTYPE_WEAPON" or data.loc == "INVTYPE_WEAPONMAINHAND" then kinds[#kinds + 1] = "mh" end
+        if Roadmap:IsOffhandCandidate(data.link) then kinds[#kinds + 1] = "oh" end
+        if #kinds == 0 then return end
+        local src = SourceText(data)
+        for _, k in ipairs(kinds) do
+            if not pairCand[k][data.link] then
+                pairCand[k][data.link] = { link = data.link, src = src, boss = BossText(src), reqLevel = data.info.reqLevel,
+                    badgeCost = data.info.badgeCost, questID = data.info.questID,
+                    choices = data.info.choice and choiceTotal[data.info.choice] or nil, group = data.info.choice }
+            end
+        end
+    end
+
     local slotEntries, questBest = {}, {}
+    -- One simulated item's results (results[slotID] = { gain, pair }) into the zone's lists.
+    -- data.avg: a crafted random-suffix item, its gain the average over its suffixes (per slot).
+    local function Emit(data, results)
+        for slotID, res in pairs(results) do
+            if res.gain > zoneTotalScore then zoneTotalScore = res.gain end
+            table.insert(zoneItems, { link=data.link, gain=res.gain, badgeCost=data.info.badgeCost, group=data.info.choice })
+            if isQuestRow and res.gain > 0 then
+                table.insert(slotEntries, { slot = slotID, gain = res.gain, link = data.link, group = data.info.choice })
+                local qid = data.info.questID
+                if qid and (not questBest[qid] or res.gain > questBest[qid].gain) then
+                    questBest[qid] = { questID = qid, slotID = slotID, gain = res.gain, link = data.link, info = data.info,
+                        choices = data.info.choice and choiceTotal[data.info.choice] or nil }
+                end
+            end
+
+            if isSelected or collect then
+                local src = SourceText(data)
+                local function Entry()
+                    return {
+                        link = data.link, gain = res.gain, pair = res.pair, src = src,
+                        boss = BossText(src),
+                        reqLevel = data.info.reqLevel,
+                        badgeCost = data.info.badgeCost,
+                        questID = data.info.questID,
+                        choices = data.info.choice and choiceTotal[data.info.choice] or nil,
+                        group = data.info.choice, -- quest ID when this is one of a quest's choose-one rewards
+                        suffixAvg = data.avg and data.avg[slotID] or nil,
+                    }
+                end
+                if isSelected then
+                    if not scanResults[slotID] then scanResults[slotID] = {} end
+                    table.insert(scanResults[slotID], Entry())
+                end
+                if collect then CollectResult(collect, slotID, Entry()) end
+            end
+        end
+    end
+
     for _, data in ipairs(itemsToSim) do
         local defaultSlot = Roadmap:GetSlotFromLoc(data.loc)
         if defaultSlot then -- ignored slots are skipped per simulated slot (GetSimulationGains)
             -- Pass the baseStats into the simulator!
             local results = Roadmap:GetSimulationGains(data.link, defaultSlot, currentWeights, currentSpec, fillMH, fillOH, currentBaseGear, currentBaseScore, currentBaseStats)
-            
-            for slotID, res in pairs(results) do
-                if res.gain > zoneTotalScore then zoneTotalScore = res.gain end 
-                table.insert(zoneItems, { link=data.link, gain=res.gain, badgeCost=data.info.badgeCost, group=data.info.choice })
-                if isQuestRow and res.gain > 0 then
-                    table.insert(slotEntries, { slot = slotID, gain = res.gain, link = data.link, group = data.info.choice })
-                    local qid = data.info.questID
-                    if qid and (not questBest[qid] or res.gain > questBest[qid].gain) then
-                        questBest[qid] = { questID = qid, gain = res.gain, link = data.link, info = data.info,
-                            choices = data.info.choice and choiceTotal[data.info.choice] or nil }
-                    end
+            if data.group then
+                -- One suffix of a crafted item: kept for the item's average below.
+                for slotID, res in pairs(results) do
+                    local acc = data.group.slots[slotID] or { sum = 0, up = 0, list = {} }
+                    data.group.slots[slotID] = acc
+                    if res.gain > 0 then acc.sum = acc.sum + res.gain; acc.up = acc.up + 1 end
+                    acc.list[#acc.list + 1] = { link = data.link, gain = res.gain, infoOnly = true }
                 end
-
-                if isSelected then
-                    if not scanResults[slotID] then scanResults[slotID] = {} end
-                    local src = data.info.source
-                    if src and data.info.dungeonQuest then src = string.format(L["Quest: %s"], src) end
-                    table.insert(scanResults[slotID], {
-                        link = data.link, gain = res.gain, pair = res.pair,
-                        boss = (src or L["Zone Drop"]) .. " (" .. ZoneDisplayName(ZONE_META[zoneKey] and ZONE_META[zoneKey].name or zoneKey) .. ")",
-                        reqLevel = data.info.reqLevel,
-                        badgeCost = data.info.badgeCost,
-                        group = data.info.choice -- quest ID when this is one of a quest's choose-one rewards
-                    })
-                end
+            else
+                Emit(data, results)
+                KeepForPairs(data)
             end
         end
         ScanSliceCheck()
+    end
+    -- Each crafted suffix item: one row, worth the average gain over all its suffixes.
+    for _, g in ipairs(craftGroups) do
+        local _, baseLink = GetItemInfo(g.id)
+        local results, avg = {}, {}
+        for slotID, acc in pairs(g.slots) do
+            if acc.up > 0 then
+                table_sort(acc.list, function(a, b) return a.gain > b.gain end)
+                results[slotID] = { gain = acc.sum / g.n }
+                avg[slotID] = { n = g.n, up = acc.up, list = acc.list }
+            end
+        end
+        if baseLink and next(results) then Emit({ id = g.id, link = baseLink, loc = g.loc, info = g.info, avg = avg }, results) end
     end
     Roadmap.CapCache = prevCaps
 
@@ -2520,7 +3155,8 @@ function Roadmap:FinalizeScan()
         if Roadmap.RetryAttempts <= 3 then
             print(string.format(L["|cff00ccffSGJ:|r Waiting for server data (%d items)... Retrying automatically (%d/3)."], #Roadmap.MissingItems, Roadmap.RetryAttempts))
             C_Timer.After(1.0, function() 
-                 if SGJ.ViewRoadmap and SGJ.ViewRoadmap:IsShown() and Roadmap.SelectedZone then
+                 -- A running scan retries missing items itself and redoes this zone.
+                 if SGJ.ViewRoadmap and SGJ.ViewRoadmap:IsShown() and Roadmap.SelectedZone and not Roadmap.ScanCo then
                      Roadmap:ScanZoneData(Roadmap.SelectedZone, Roadmap.UseLevelFilter)
                      Roadmap:FinalizeScan()
                  end
@@ -2540,20 +3176,54 @@ end
 -- log, available, or needs a higher level. The tooltip adds the giver and where.
 -- =============================================================
 local QROW_H = 42
--- Sharpie's Leveling Guide (optional): a click on a quest row starts its upgrade run, which walks the quest's
+-- Sharpie's Leveling Guide (optional): "Guide me there" starts the quest's upgrade run, which walks the quest's
 -- chain and goes back to the guide's chapter when the reward is handed in.
 local function GuideAPI()
     local api = _G.SharpiesLevelingGuideAPI
     if type(api) == "table" and type(api.StartUpgradeRun) == "function" then return api end
 end
 function Roadmap.CanGuideQuest() return GuideAPI() ~= nil end
+function Roadmap.IsGuiding(questID)
+    local api = GuideAPI()
+    return api and api.GetUpgradeRun and api.GetUpgradeRun() == questID or false
+end
 function Roadmap.GuideQuest(q)
     local api = GuideAPI()
     if not api or not q or not q.questID then return end
     local name = q.link and GetItemInfo(q.link) or (q.info and q.info.name)
     local itemID = q.link and tonumber(q.link:match("item:(%d+)"))
-    api.StartUpgradeRun(q.questID, name, itemID)
+    local ok, why = api.StartUpgradeRun(q.questID, name, itemID)
+    if ok == false and why == "not ready" then print(L["|cff00ccffSGJ:|r The Leveling Guide is still loading. Try again in a moment."]) end
     Roadmap:RefreshQuestPanel()
+end
+
+-- What a quest needs, for the quest tooltip and the details panel: { text, r, g, b } lines.
+function Roadmap.QuestLines(questID, inLog)
+    local out = {}
+    local function Add(text, r, g, b) out[#out + 1] = { text, r, g, b } end
+    local qi = SGJ.QuestInfo and SGJ.QuestInfo[questID]
+    if qi and qi.level then Add(string.format(L["Quest level %d"], qi.level), 1, 1, 1) end
+    if qi and qi.start then
+        local where = qi.zone and L[qi.zone] or ""
+        if qi.x then where = string.format("%s (%.0f, %.0f)", where, qi.x, qi.y) end
+        Add(string.format(L["Starts with %s, %s"], qi.start, where), 1, 1, 1)
+    else
+        local giver = Roadmap.QuestieGiver(questID)
+        if giver then Add(string.format(L["Starts with %s"], giver), 1, 1, 1) end
+    end
+    if qi and qi.steps then Add(string.format(L["Step %d of a %d-quest chain"], qi.step, qi.steps), 0.7, 0.7, 0.7) end
+    if not inLog then
+        local first, steps = Roadmap.QuestiePrereqs(questID)
+        if first then
+            local fname = Roadmap.QuestieName(first) or ("#" .. first)
+            local fgiver = Roadmap.QuestieGiver(first)
+            Add(steps == 1 and L["Needs 1 earlier quest first."] or string.format(L["Needs %d earlier quests first."], steps), 1, 0.5, 0.25)
+            Add(string.format(fgiver and L["Start with: %s (%s)"] or L["Start with: %s"], fname, fgiver), 1, 1, 1)
+        end
+        local faction, standing = Roadmap.QuestieRepShort(questID)
+        if faction then Add(string.format(L["Needs %s with %s."], standing, faction), 1, 0.5, 0.25) end
+    end
+    return out
 end
 
 local function QuestRowTooltip(self)
@@ -2562,34 +3232,10 @@ local function QuestRowTooltip(self)
     GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
     GameTooltip:SetHyperlink(q.link)
     GameTooltip:AddLine(" ")
-    local qi = SGJ.QuestInfo and SGJ.QuestInfo[q.questID]
     GameTooltip:AddLine(string.format(L["Quest: %s"], q.info.source or "?"), 1, 0.82, 0)
-    if qi and qi.level then GameTooltip:AddLine(string.format(L["Quest level %d"], qi.level), 1, 1, 1) end
-    if qi and qi.start then
-        local where = qi.zone and L[qi.zone] or ""
-        if qi.x then where = string.format("%s (%.0f, %.0f)", where, qi.x, qi.y) end
-        GameTooltip:AddLine(string.format(L["Starts with %s, %s"], qi.start, where), 1, 1, 1, true)
-    else
-        local giver = Roadmap.QuestieGiver(q.questID)
-        if giver then GameTooltip:AddLine(string.format(L["Starts with %s"], giver), 1, 1, 1, true) end
-    end
-    if qi and qi.steps then GameTooltip:AddLine(string.format(L["Step %d of a %d-quest chain"], qi.step, qi.steps), 0.7, 0.7, 0.7) end
-    if not q.inLog then
-        local first, steps = Roadmap.QuestiePrereqs(q.questID)
-        if first then
-            local fname = Roadmap.QuestieName(first) or ("#" .. first)
-            local fgiver = Roadmap.QuestieGiver(first)
-            GameTooltip:AddLine(steps == 1 and L["Needs 1 earlier quest first."] or string.format(L["Needs %d earlier quests first."], steps), 1, 0.5, 0.25, true)
-            GameTooltip:AddLine(string.format(fgiver and L["Start with: %s (%s)"] or L["Start with: %s"], fname, fgiver), 1, 1, 1, true)
-        end
-        local faction, standing = Roadmap.QuestieRepShort(q.questID)
-        if faction then GameTooltip:AddLine(string.format(L["Needs %s with %s."], standing, faction), 1, 0.5, 0.25, true) end
-    end
+    for _, l in ipairs(Roadmap.QuestLines(q.questID, q.inLog)) do GameTooltip:AddLine(l[1], l[2], l[3], l[4], true) end
     if q.choices and q.choices > 1 then GameTooltip:AddLine(string.format(L["Pick this one of the %d rewards."], q.choices), 0.4, 1, 0.4) end
-    if Roadmap.CanGuideQuest() then
-        GameTooltip:AddLine(" ")
-        GameTooltip:AddLine(L["Click: Sharpie's Leveling Guide takes you through this quest and the ones before it."], 0.5, 0.8, 1, true)
-    end
+    if not q.addedToChain then Roadmap.AddSetLines(q.link, q.slotID, q.gain) end
     GameTooltip:Show()
 end
 
@@ -2600,18 +3246,13 @@ function Roadmap:RefreshQuestPanel()
     local data = Roadmap.QuestPanelData
     -- Chain Mode: the zone just added to the chain set shows what it gave, not its
     -- (now empty) rescan.
-    local taken = Roadmap.ChainMode and Roadmap.ChainTaken
+    local taken = Roadmap.ChainTaken
     local chained = taken and taken.zone == Roadmap.SelectedZone
     if chained then data = { zone = taken.zone, rows = taken.rows, hiddenDone = 0, hiddenOther = 0 } end
     local isQuestZone = data and data.zone == Roadmap.SelectedZone
-    -- The Character button swaps the list for the model; it's kept until switched back.
-    local show = isQuestZone and not Roadmap.ShowCharacter
-    if f.ViewToggle then
-        f.ViewToggle:SetShown(isQuestZone and true or false)
-        f.ViewToggle:SetText(Roadmap.ShowCharacter and L["Quests"] or L["Character"])
-    end
+    -- A quest zone's quests take the table's place in the Chain Upgrade view.
+    local show = isQuestZone and Roadmap.View == "chain"
     qp:SetShown(show and true or false)
-    if f.Model then f.Model:SetShown(not show) end
     if not show then return end
     if not qp.Empty then
         qp.Empty = qp:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
@@ -2644,7 +3285,9 @@ function Roadmap:RefreshQuestPanel()
             row:SetScript("OnLeave", GameTooltip_Hide)
             row:SetScript("OnClick", function(self)
                 if IsModifiedClick("CHATLINK") and self.Quest and ChatEdit_InsertLink then ChatEdit_InsertLink(self.Quest.link)
-                elseif self.Quest then Roadmap.GuideQuest(self.Quest) end
+                elseif self.Quest then
+                    Roadmap:ShowQuestDetails(self.Quest)
+                end
             end)
             qp.Rows[i] = row
         end
@@ -2671,13 +3314,12 @@ function Roadmap:RefreshQuestPanel()
             preFirst, preSteps = Roadmap.QuestiePrereqs(q.questID)
             repFaction, repStanding = Roadmap.QuestieRepShort(q.questID)
         end
-        local api = GuideAPI()
-        local guiding = api and api.GetUpgradeRun and api.GetUpgradeRun() == q.questID
+        local guiding = Roadmap.IsGuiding(q.questID)
         if guiding then
             row.Status:SetText("|cff7fd8ff" .. L["In your guide"] .. "|r")
             row:SetBackdropBorderColor(0.5, 0.85, 1, 0.7)
         elseif chained and q.addedToChain then
-            row.Status:SetText("|cffffd100" .. L["In your chain set"] .. "|r")
+            row.Status:SetText("|cffffd100" .. L["In your set"] .. "|r")
             row:SetBackdropBorderColor(1, 0.82, 0, 0.7)
         elseif q.inLog then
             row.Status:SetText("|cff55ff55" .. L["In your log"] .. "|r"); inLog = inLog + 1
@@ -2711,7 +3353,7 @@ function Roadmap:RefreshQuestPanel()
     if chained then
         local n = 0
         for _, q in ipairs(data.rows) do if q.addedToChain then n = n + 1 end end
-        head = { string.format(L["%d added to your chain set"], n) }
+        head = { string.format(L["%d added to your set"], n) }
     end
     if lo then table.insert(head, lo == hi and string.format(L["level %d"], lo) or string.format(L["levels %d-%d"], lo, hi)) end
     if inLog > 0 then table.insert(head, string.format(L["%d in your log"], inLog)) end
@@ -2733,92 +3375,77 @@ end
 function Roadmap:RefreshUI()
     local f = SGJ.ViewRoadmap
     if not f then return end
-    if f.Model then f.Model:Undress(); f.Model:SetUnit("player") end
-    -- The slot popup lists the old results: close it.
-    if Roadmap.Popup then Roadmap.Popup:Hide() end
+    -- What the open dungeon adds to the set, all its picks together (View.lua).
+    local picks = Roadmap.View == "chain" and not Roadmap.Scanning and Roadmap:PickZone() or nil
+    local upgradeCount, upgradeGain = picks and picks.count or 0, picks and picks.gain or 0
 
-    local upgradeCount, upgradeGain = 0, 0
-
-    -- [[ FIX: ORDERED REFRESH (1 to 18) ]]
-    for id=1, 18 do
-        local btn = f.Slots[id]
-        if btn then
-            btn.UpgradeIcon:Hide(); btn.Anim:Stop(); btn.FilteredItems = nil
-            
-            -- [[ SHOW BASELINE (Real or Virtual) ]]
-            local link = Roadmap:GetBaselineItem(id)
-            if link then 
-                SetItemButtonTexture(btn, GetItemIcon(link))
-                btn.icon:SetDesaturated(false)
-                if f.Model then f.Model:TryOn(link) end
-                
-                -- [[ ENABLE TOOLTIP FOR BASELINE ]]
-                btn.FilteredItems = {{ link=link, gain=0, boss=L["Equipped / Chain"], pair=nil }}
-            else 
-                SetItemButtonTexture(btn, nil)
-                btn.Background:Show() 
-            end
-            
-            -- [[ CHECK FOR UPGRADES ]]
-            local list = Roadmap.ScanResults[id]
-            local ignored = Roadmap.IgnoredSlots[id]
-            if list and #list > 0 and not ignored then
-                local idx = Roadmap.BestIndices[id] or 1
-                
-                if idx ~= -1 then
-                    local bestEntry = list[idx]
-                    if bestEntry and bestEntry.gain > 0 then 
-                        -- UPGRADE FOUND
-                        btn.UpgradeIcon:Show(); btn.Anim:Play()
-                        SetItemButtonTexture(btn, GetItemIcon(bestEntry.link))
-                        btn.icon:SetDesaturated(false); btn.icon:SetVertexColor(1, 1, 1)
-                        btn.FilteredItems = list 
-                        btn.DisplayIndex = idx 
-                        upgradeCount = upgradeCount + 1; upgradeGain = upgradeGain + bestEntry.gain
-                        if f.Model then f.Model:TryOn(bestEntry.link) end
-                    end
+    -- My Set: the model and the slots wear the planned set. Dressed only while it shows.
+    if Roadmap.View == "set" then
+        local model = f.Model
+        if model then model:Undress(); model:SetUnit("player") end
+        for id = 1, 18 do
+            local btn = f.Slots[id]
+            if btn then
+                local link = Roadmap.VirtualGear[id]
+                local planned = Roadmap.Plan[id]
+                SetItemButtonTexture(btn, link and GetItemIcon(link) or nil)
+                if not link then btn.Background:Show() elseif model then model:TryOn(link) end
+                btn.Entry = planned or (link and { link = link, gain = 0 }) or nil
+                btn.UpgradeIcon:SetShown(planned and true or false)
+                if btn.icon then
+                    btn.icon:SetDesaturated(false)
+                    if Roadmap.IgnoredSlots[id] then btn.icon:SetVertexColor(0.3, 0.3, 0.3) else btn.icon:SetVertexColor(1, 1, 1) end
                 end
-            end
-            
-            -- [[ FORCE PAIR (Dual Wield) ]]
-            if Roadmap.ForcedPairs[id] then
-                local pLink = Roadmap.ForcedPairs[id]
-                SetItemButtonTexture(btn, GetItemIcon(pLink))
-                btn.icon:SetDesaturated(false); btn.icon:SetVertexColor(1, 1, 1)
-                btn.FilteredItems = {{ link=pLink, gain=0, boss=L["Context Item"], pair=nil }}
-                if f.Model then f.Model:TryOn(pLink) end
-            end
-
-            -- Ignored (right-clicked) slots stay grayed out.
-            if btn.icon then
-                if ignored then btn.icon:SetVertexColor(0.3, 0.3, 0.3) else btn.icon:SetVertexColor(1, 1, 1) end
             end
         end
     end
+    f.AddAll:SetShown(Roadmap.View == "chain" and upgradeCount > 0 and not Roadmap.Scanning)
+    f.AddAll:SetLabel(upgradeCount == 1 and L["Add to my set"] or string.format(L["Add all %d to my set"], upgradeCount))
 
     -- [[ SUMMARY LINE UNDER THE TITLE ]]
     if f.Summary then
         local zone = Roadmap.SelectedZone
         local zoneName = zone and ZoneDisplayName((ZONE_META[zone] and ZONE_META[zone].name) or zone)
-        if upgradeCount > 0 then
+        if Roadmap.View == "slots" then
+            local n = 0
+            for slotID, list in pairs(Roadmap.AllResults) do
+                if #list > 0 and not Roadmap.IgnoredSlots[slotID] then n = n + 1 end
+            end
+            if Roadmap.ResultsStale and not Roadmap.Scanning then f.Summary:SetText("|cffff8040" .. L["Out of date: press Calculate Roadmap"] .. "|r")
+            elseif n > 0 then f.Summary:SetText(THex("Value", "|cff00ff00") .. (n == 1 and L["Upgrades for 1 slot"] or string.format(L["Upgrades for %d slots"], n)) .. "|r")
+            elseif Roadmap.HasScanned then f.Summary:SetText("|cff999999" .. L["No upgrades found in this level range."] .. "|r")
+            else f.Summary:SetText("|cff999999" .. L["Press Calculate Roadmap to find upgrades"] .. "|r") end
+        elseif Roadmap.View == "set" then
+            f.Summary:SetText("|cff999999" .. L["Items you planned to get. Nothing here is equipped."] .. "|r")
+        elseif Roadmap.View == "wish" then
+            f.Summary:SetText("|cff999999" .. L["Items you want. The Auction House searches for them."] .. "|r")
+        elseif Roadmap.ResultsStale and not Roadmap.Scanning then
+            f.Summary:SetText("|cffff8040" .. L["Out of date: press Calculate Roadmap"] .. "|r")
+        elseif upgradeCount > 0 then
             local line
             if upgradeCount == 1 then line = string.format(L["%d upgrade, +%.1f"], upgradeCount, upgradeGain)
             else line = string.format(L["%d upgrades, +%.1f"], upgradeCount, upgradeGain) end
             line = THex("Value", "|cff00ff00") .. line .. "|r"
             if zoneName then line = string.format(L["%s: %s"], zoneName, line) end
             f.Summary:SetText(line)
-        elseif zoneName and Roadmap.ChainMode and Roadmap.ChainTaken and Roadmap.ChainTaken.zone == zone then
-            -- Its rewards are in the chain set now, so nothing more here is an upgrade.
-            f.Summary:SetText(string.format(L["%s: %s"], zoneName, "|cffffd100" .. L["added to your chain set"] .. "|r"))
+        elseif zoneName and Roadmap.ChainTaken and Roadmap.ChainTaken.zone == zone then
+            -- Its rewards are in the set now, so nothing more here is an upgrade.
+            f.Summary:SetText(string.format(L["%s: %s"], zoneName, "|cffffd100" .. L["added to your set"] .. "|r"))
         elseif zoneName then
             f.Summary:SetText(string.format(L["%s: |cff999999no upgrades|r"], zoneName))
         elseif Roadmap.LeaderTab == "quests" then
             f.Summary:SetText(L["|cff999999Pick a zone from the leaderboard|r"])
+        elseif Roadmap.LeaderTab == "trade" then
+            f.Summary:SetText(L["|cff999999Pick a row from the leaderboard|r"])
         else
             f.Summary:SetText(L["|cff999999Pick a dungeon from the leaderboard|r"])
         end
     end
     Roadmap:RefreshQuestPanel()
+    Roadmap:RefreshTable()
+    Roadmap:RefreshSetPane()
+    if Roadmap.RefreshWishPane then Roadmap:RefreshWishPane() end
+    Roadmap:RefreshDetails()
 end
 
 -- =============================================================
@@ -2834,7 +3461,7 @@ local ID_TO_LAB_SLOT = {
 function Roadmap:GenerateExportString()
     local parts = {"SGJ:1"}
     for id, labName in pairs(ID_TO_LAB_SLOT) do
-        local link = Roadmap:GetBaselineItem(id) 
+        local link = Roadmap.VirtualGear[id]
         if link then
             local itemString = link:match("(item:[%d:-]+)")
             if itemString then
@@ -2845,7 +3472,8 @@ function Roadmap:GenerateExportString()
     return table.concat(parts, "&")
 end
 
-function Roadmap:ShowExportPopup()
+-- text/title: some other text to copy (the wish list for Auctionator); the Lab string by default.
+function Roadmap:ShowExportPopup(text, title)
     if not Roadmap.ExportFrame then
         local f = CreateFrame("Frame", "SGJ_RoadmapExport", UIParent, "BackdropTemplate"); f:SetSize(400, 200); f:SetPoint("CENTER"); f:SetFrameStrata("DIALOG"); f:EnableMouse(true)
         f:SetBackdrop({bgFile="Interface\\Buttons\\WHITE8X8", edgeFile="Interface\\Buttons\\WHITE8X8", edgeSize=1}); f:SetBackdropColor(TC("Window", 0, 0, 0, 0.9)); f:SetBackdropBorderColor(TC("Edge", 0.6, 0.6, 0.6, 1))
@@ -2872,7 +3500,8 @@ function Roadmap:ShowExportPopup()
         table.insert(UISpecialFrames, "SGJ_RoadmapExport") -- Escape closes it
     end
     
-    local s = Roadmap:GenerateExportString()
+    local s = text or Roadmap:GenerateExportString()
+    Roadmap.ExportFrame.Title:SetText(title or L["Export to The Lab"])
     
     Roadmap.ExportFrame:Show()
     Roadmap.ExportFrame.EditBox:SetText(s) 
@@ -2880,91 +3509,23 @@ function Roadmap:ShowExportPopup()
     Roadmap.ExportFrame.EditBox:HighlightText()
 end
 
--- =============================================================
--- [[ DYNAMIC INTERACTIVE POPUP (SPLIT BUTTONS) ]]
--- =============================================================
+-- A gear slot in My Set: its item in the details panel, with the slot's upgrades below it.
 function Roadmap.OnSlotClick(self)
-    if not self.FilteredItems then return end
-    if not Roadmap.Popup then
-        Roadmap.Popup = CreateFrame("Frame", "SGJ_RoadmapPopup", UIParent, "BackdropTemplate"); Roadmap.Popup:SetSize(320, 150)
-        Roadmap.Popup:SetBackdrop({bgFile="Interface\\Buttons\\WHITE8X8", edgeFile="Interface\\Buttons\\WHITE8X8", edgeSize=1}); Roadmap.Popup:SetBackdropColor(TC("Window", 0.1, 0.1, 0.1, 0.95)); Roadmap.Popup:SetBackdropBorderColor(TC("Edge", 0, 1, 0, 1))
-        Roadmap.Popup:SetFrameStrata("DIALOG"); Roadmap.Popup:SetClampedToScreen(true); Roadmap.Popup:EnableMouse(true)
-        Roadmap.Popup:SetScript("OnLeave", function() if not Roadmap.Popup:IsMouseOver() then Roadmap.Popup:Hide() end end)
-        Roadmap.Popup.Header = Roadmap.Popup:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall"); Roadmap.Popup.Header:SetPoint("TOPLEFT", 5, -5); Roadmap.Popup.Header:SetText(L["Top Upgrades (Shift: Link)"]); Roadmap.Popup.Header:SetTextColor(TC("Muted", 0.6, 0.6, 0.6))
-        Roadmap.Popup.Rows = {}
-        table.insert(UISpecialFrames, "SGJ_RoadmapPopup") -- Escape closes it
-    end
-    local f = Roadmap.Popup; f:ClearAllPoints(); f:SetPoint("TOPLEFT", self, "TOPRIGHT", 5, 0); f:Show(); for _, r in ipairs(f.Rows) do r:Hide() end
-    local y = -25
-    for i, item in ipairs(self.FilteredItems) do
-        if i > 6 then break end 
-        local row = f.Rows[i]
-        
-        -- Create Row Container and Sub-Buttons if they don't exist
-        if not row then
-            row = CreateFrame("Frame", nil, f); row:SetSize(310, 20)
-            
-            -- Primary Item Button (Left)
-            row.Btn1 = CreateFrame("Button", nil, row)
-            row.Btn1:SetPoint("LEFT", 0, 0); row.Btn1:SetHeight(20)
-            row.Btn1.Text = row.Btn1:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-            row.Btn1.Text:SetPoint("LEFT", 0, 0)
-            row.Btn1:RegisterForClicks("AnyUp")
-            
-            -- Plus Sign (Middle)
-            row.Plus = row:CreateFontString(nil, "OVERLAY", "GameFontNormal"); row.Plus:SetText("+"); row.Plus:SetTextColor(TC("Muted", 0.5, 0.5, 0.5))
-            
-            -- Partner Item Button (Right)
-            row.Btn2 = CreateFrame("Button", nil, row)
-            row.Btn2:SetHeight(20)
-            row.Btn2.Text = row.Btn2:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-            row.Btn2.Text:SetPoint("LEFT", 0, 0)
-            row.Btn2:RegisterForClicks("AnyUp")
-            
-            -- Score (Far Right)
-            row.Gain = row:CreateFontString(nil, "OVERLAY", "GameFontHighlight"); row.Gain:SetPoint("RIGHT", 0, 0); row.Gain:SetTextColor(0, 1, 0)
-            
-            table.insert(f.Rows, row)
-        end
-        
-        row:SetPoint("TOPLEFT", 5, y)
-        
-        -- SETUP PRIMARY ITEM
-        local name1 = GetItemInfo(item.link) or item.link
-        row.Btn1.Text:SetText(item.link)
-        row.Btn1:SetWidth(row.Btn1.Text:GetStringWidth() + 5)
-        
-        row.Btn1:SetScript("OnClick", function(b, btn) if IsShiftKeyDown() then ChatEdit_InsertLink(item.link) else if SGJ.ViewRoadmap.Model then SGJ.ViewRoadmap.Model:TryOn(item.link) end end end)
-        row.Btn1:SetScript("OnEnter", function() GameTooltip:SetOwner(row, "ANCHOR_RIGHT"); GameTooltip:SetHyperlink(item.link); GameTooltip:Show() end)
-        row.Btn1:SetScript("OnLeave", GameTooltip_Hide)
-        
-        -- SETUP PARTNER ITEM (IF EXISTS)
-        if item.pair then
-            row.Plus:ClearAllPoints(); row.Plus:SetPoint("LEFT", row.Btn1, "RIGHT", 2, 0); row.Plus:Show()
-            
-            local name2 = GetItemInfo(item.pair) or item.pair
-            row.Btn2:ClearAllPoints(); row.Btn2:SetPoint("LEFT", row.Plus, "RIGHT", 2, 0)
-            row.Btn2.Text:SetText(item.pair)
-            row.Btn2:SetWidth(row.Btn2.Text:GetStringWidth() + 5)
-            row.Btn2:Show()
-            
-            row.Btn2:SetScript("OnClick", function(b, btn) if IsShiftKeyDown() then ChatEdit_InsertLink(item.pair) else if SGJ.ViewRoadmap.Model then SGJ.ViewRoadmap.Model:TryOn(item.pair) end end end)
-            row.Btn2:SetScript("OnEnter", function() GameTooltip:SetOwner(row, "ANCHOR_RIGHT"); GameTooltip:SetHyperlink(item.pair); GameTooltip:Show() end)
-            row.Btn2:SetScript("OnLeave", GameTooltip_Hide)
-        else
-            row.Plus:Hide()
-            row.Btn2:Hide()
-        end
-        
-        -- SETUP SCORE
-        -- Color logic for downgrade/upgrade
-        if item.gain > 0 then row.Gain:SetTextColor(TC("Value", 0, 1, 0)); row.Gain:SetText("+"..string.format("%.1f", item.gain))
-        else row.Gain:SetTextColor(1, 0, 0); row.Gain:SetText(string.format("%.1f", item.gain)) end
-        
-        row:Show()
-        y = y - 20
-    end
-    f:SetHeight(math.abs(y) + 5)
+    local entry = self.Entry
+    if entry and IsModifiedClick and IsModifiedClick() and HandleModifiedItemClick and HandleModifiedItemClick(entry.link) then return end
+    local others = Roadmap.AllResults[self.SlotID]
+    if not entry and others and others[1] then Roadmap:ShowDetails(others[1], self.SlotID, others); return end
+    Roadmap:ShowDetails(entry, self.SlotID, others, true)
+end
+
+-- Right-click on a slot (My Set or table): leave it out, or bring it back.
+function Roadmap:ToggleIgnoredSlot(slotID, slotName)
+    Roadmap.IgnoredSlots[slotID] = not Roadmap.IgnoredSlots[slotID]
+    Roadmap.ZonePicks = nil
+    print(string.format(Roadmap.IgnoredSlots[slotID] and L["SGJ: Ignoring %s."] or L["SGJ: Tracking %s."], L[slotName]))
+    -- A slot ignored during the last scan has no results to bring back.
+    if not Roadmap.IgnoredSlots[slotID] and not Roadmap.AllResults[slotID] then Roadmap:MarkStale() end
+    Roadmap:RefreshUI()
 end
 
 function Roadmap.OnSlotEnter(self)
@@ -2977,49 +3538,14 @@ function Roadmap.OnSlotEnter(self)
         return -- Stop here, don't show anything else
     end
 	
-    if self.FilteredItems then
-        local idx = self.DisplayIndex or 1
-        local best = self.FilteredItems[idx]
-        if not best then best = self.FilteredItems[1] end 
-        
-        -- [[ UPDATED TOOLTIP LOGIC: Standard Tooltip + Append ]]
-        if best.link then
-            GameTooltip:SetHyperlink(best.link)
-            
-            if best.gain > 0 then
-                GameTooltip:AddLine(" ")
-                GameTooltip:AddLine(L["|cff00ff00[Roadmap Upgrade]|r"])
-                GameTooltip:AddDoubleLine(L["Score Gain:"], "+"..string.format("%.1f", best.gain), 1, 1, 1, 0, 1, 0)
-                GameTooltip:AddDoubleLine(L["Source:"], best.boss or "?", 1, 1, 1, 1, 0.82, 0)
-                
-                -- [NEW] Display Badge Cost and Efficiency!
-                if best.badgeCost then
-                    local efficiency = best.gain / best.badgeCost
-                    GameTooltip:AddDoubleLine(L["Badge Cost:"], best.badgeCost, 1, 1, 1, 1, 0.82, 0)
-                    GameTooltip:AddDoubleLine(L["Efficiency:"], string.format(L["%.2f Score/Badge"], efficiency), 1, 1, 1, 0.5, 1, 0.5)
-                end
-                
-                if best.pair then
-                    GameTooltip:AddLine(" ")
-                    GameTooltip:AddLine(string.format(L["Paired With: %s"], best.pair), 0.6, 0.6, 1)
-                end
-                
-                GameTooltip:AddLine(" ")
-                GameTooltip:AddLine(L["<Left-Click for Options>"], 0.5, 0.5, 0.5)
-            else
-                -- It's the baseline/equipped item
-                GameTooltip:AddLine(" ")
-                GameTooltip:AddLine(L["|cffaaaaaa[Current / Virtual]|r"], 0.6, 0.6, 0.6)
-            end
-        else
-            -- Fallback if link is missing
-            GameTooltip:SetText(L[self.SlotName])
-            GameTooltip:AddLine(L["Item data missing"], 1, 0, 0)
+    if self.Entry then
+        GameTooltip:SetHyperlink(self.Entry.link)
+        if Roadmap.Plan[self.SlotID] then
+            Roadmap.AddSetLines(self.Entry.link, self.SlotID)
+            if self.Entry.boss then GameTooltip:AddLine(self.Entry.boss, 0.7, 0.7, 0.7, true) end
         end
-
-        if SGJ.ViewRoadmap.Model and best.link then SGJ.ViewRoadmap.Model:TryOn(best.link) end
-    else 
-        GameTooltip:SetText(L[self.SlotName]) 
+    else
+        GameTooltip:SetText(L[self.SlotName])
     end
     GameTooltip:Show()
 end
@@ -3029,7 +3555,7 @@ end
 -- A new item or a level-up makes the saved base gear and weights stale: the next
 -- dungeon click (or Calculate) rebuilds them. Coalesced to one update per 0.5 s
 -- (equipping a set fires one event per slot) and never in the middle of a scan.
--- With Chain Mode on, the virtual set is yours to build, so gear swaps leave it alone.
+-- The planned set keeps its items; one you put on is done and leaves the plan.
 -- =============================================================
 local gearWatch = CreateFrame("Frame")
 gearWatch:RegisterEvent("PLAYER_EQUIPMENT_CHANGED")
@@ -3037,19 +3563,16 @@ gearWatch:RegisterEvent("PLAYER_LEVEL_UP")
 local gearWatchPending, equipChanged = false, false
 gearWatch:SetScript("OnEvent", function(_, event)
     if event == "PLAYER_EQUIPMENT_CHANGED" then
-        if Roadmap.ChainMode then return end
         equipChanged = true
     end
     Roadmap.BaseStale = true
+    Roadmap:MarkStale()
     if gearWatchPending then return end
     gearWatchPending = true
     C_Timer.After(0.5, function()
         gearWatchPending = false
         local f = SGJ.ViewRoadmap
-        if equipChanged and not Roadmap.ChainMode then
-            -- Unused while Chain Mode is off; re-taken from your gear when it starts.
-            table_wipe(Roadmap.VirtualGear)
-        end
+        if equipChanged then Roadmap:BuildSet() end
         equipChanged = false
         if Roadmap.Scanning or Roadmap.ScanCo then return end -- the scan's own snapshot stays put
         if f and f:IsShown() then
@@ -3061,3 +3584,27 @@ gearWatch:SetScript("OnEvent", function(_, event)
 end)
 
 if SGJ.RegisterPluginTab then SGJ.RegisterPluginTab("Roadmap", "Interface\\Icons\\INV_Misc_Map_01", Roadmap.InitView, "ViewRoadmap", nil) end
+
+-- 3.6.0: the Gear Judge Home page's card (core 3.12.0): the biggest upgrade per slot from the last Calculate
+-- Roadmap, biggest first, with where it comes from; before a scan, a nudge to run one.
+if SGJ.AddHomeBlock then
+    SGJ.AddHomeBlock({ key = "roadmap", title = "Roadmap", color = "Green", order = 40, icon = "Interface\\Icons\\INV_Misc_Map_01", update = function(card)
+        local best = {}
+        for slotID, list in pairs(Roadmap.AllResults or {}) do
+            local e = not Roadmap.IgnoredSlots[slotID] and list[1]
+            if e and e.link and (e.gain or 0) > 0 then best[#best + 1] = e end
+        end
+        if #best == 0 then
+            card:Text(L["Press Calculate Roadmap to find upgrades"], { 0.6, 0.6, 0.62 })
+        else
+            table.sort(best, function(a, b) return a.gain > b.gain end)
+            for i = 1, math.min(4, #best) do
+                local e = best[i]
+                card:Line(e.link, string.format("+%.1f", e.gain), { 0.3, 1, 0.3 }, e.link)
+                if e.src and e.src ~= "" then card:Text("    " .. e.src, { 0.6, 0.6, 0.62 }) end
+            end
+        end
+        card:Button("Roadmap", function() if SGJ.OpenMainWindow then SGJ.OpenMainWindow("ViewRoadmap") end end)
+        return true
+    end })
+end

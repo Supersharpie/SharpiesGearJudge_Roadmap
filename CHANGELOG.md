@@ -1,5 +1,70 @@
 # Sharpie's Gear Judge [Roadmap] - Version History
 
+## 🚀 v3.6.0
+
+### 🛒 Random-Suffix Greens (WoW Forever)
+- **Auction House row:** the leaderboard gets an "Auction House" row with the random-suffix gear you can buy ("of the Bear", "of the Eagle" ...), about 1,600 bind-on-equip items. Every suffix that beats your gear gets its own row, scored like any other item, so they show up in By slot, Chain Upgrade and My Set next to dungeon and quest gear.
+- **Exact numbers:** the suffix stats come from the game itself, so "Cutthroat's Mantle of the Bear" is scored with its real +7 Strength and +7 Stamina.
+- **Where it comes from:** "World drop", the boss or dungeon that drops it, or the profession that makes it. Items that hardly ever sell on the Auction House say so.
+- **Auction House price (with TradeSkillMaster):** the details panel shows the item's lowest and market price from TSM, for any item that can be sold. When TSM only knows the item without its suffix, the price says "any suffix". Without TSM, the lowest price from your Auctionator scans shows instead, with how many days ago it was seen.
+- **Other suffixes:** click a suffix item and the details panel lists every suffix of it that beats your gear, best first. Two suffixes of one item are now separate items everywhere (selection, "in your set", your planned set).
+- **Dungeon drops too:** random-suffix drops in a dungeon's loot (such as Atal'ai Spaulders) are now scored per suffix instead of as the plain item without stats.
+- On by default; turn it off with **Random-Suffix Greens** in the Sources menu. It looks at items up to 12 levels below the top of your level range, and keeps the best 12 suffixes per slot.
+- **Quick to calculate:** the Roadmap works out which suffixes are worth a closer look from the suffix rules instead of asking the game about every item and suffix, so Calculate asks the game for item stats about 20 times less often with this row on.
+
+### 🏪 Vendors and Reputation (WoW Forever)
+- **Vendors row:** the leaderboard gets a "Vendors" row with the gear vendors sell, from armor merchants to the new Forever quartermasters (Ratchet, Booty Bay, Gadgetzan, Everlook, Powderfuse) and the battleground supply officers. It's scored like everything else, so it shows up in By slot, Chain Upgrade and My Set.
+- **Where and how much:** each item names a vendor you can use (your faction's), its zone and its price, for example "Vendor: Zippie Fizzbolt, Winterspring, 6g 14s 90c". With QuestieDB installed, the vendor's map coordinates are added too.
+- **What you still need:** gear that needs reputation says so, for example "Requires Honored with The League of Arathor (you: Friendly)". PvP-rank gear shows the rank.
+- **Only Gear I Can Buy Now:** a Sources menu option (off by default) that leaves out gear you don't have the reputation or rank for yet. "Vendors and Reputation" itself is on by default.
+- NPC names are shown in your game language.
+
+### 🔨 Crafted Gear (WoW Forever)
+- **Crafted row:** the leaderboard gets a "Crafted" row with about 1,300 pieces of gear made with Blacksmithing, Leatherworking, Tailoring, Engineering and Enchanting, including the new Forever patterns. It's scored like everything else, so it shows up in By slot, Chain Upgrade and My Set.
+- **Skill and recipe:** each item shows the skill it needs (and yours when you're short, for example "Leatherworking 130 (you: 90)") and where to learn it: the trainer and fee, the vendor that sells the recipe (your faction's), the quest, the NPC that drops it, or a world drop.
+- **Bind on pickup:** gear that binds when made only shows if you have the profession. **Only My Professions** in the Sources menu (off by default) leaves out every other profession's gear too. "Crafted Gear" itself is on by default.
+- Like the Auction House row, it looks at items up to 12 levels below the top of your level range.
+- **Random-suffix crafted gear** (Wild Leather and the like): crafting gives a random suffix, so each item is one row, marked "(random suffix)", with the average gain over all its suffixes ("~+12.6"). The details panel says how many of them beat your gear and lists the best ones. It can't be added to your set, since you don't pick the suffix.
+
+### ⭐ Wish List
+- **Wish List view:** a fourth view next to My Set keeps the items you want, as many per slot as you like, saved per character. Each shows what it adds over the gear you wear.
+- **Adding items:** the "Add to wish list" button in the details panel, a right-click on any item row, or a shift-click on an item link (chat, bags) while the Wish List is open.
+- **Random-suffix items:** a right-click on one also offers "any suffix of this item" or a loose entry such as "any Shoulder with 'of the Bear', level 27-32", which takes in every item for that slot with that suffix.
+- **Auction House (WoW Forever):** a Wish List panel opens beside the Auction House. "Search the Auction House" looks for every entry, one at a time, and shows what's for sale, the cheapest upgrade and what it adds. Click an entry to open it in the Auction House's own Buy view; nothing is bought for you.
+- **Auctionator:** "Copy for Auctionator" gives a shopping list to import (Shopping, Import).
+
+### 🏠 Home Page
+- A **Roadmap** card on the Gear Judge Home page (core 3.12.0): the biggest upgrade per slot from your last Calculate Roadmap, biggest first, with where it comes from, and a button to open the Roadmap.
+
+### 🧰 New Layout
+- **By slot:** one table with every gear slot, what you wear in it, and its best upgrades from every dungeon and quest scanned, with source, required level, score and gain. "Show all" opens the rest of a slot.
+- **Chain Upgrade:** the dungeon and quest zone ranking. Click one to see what it adds, then add single items or all of them to your set. "Add all" scores the items together, so a set bonus counts once. The ranking then shows what still beats that set. This replaces the Chain Mode checkbox; clicking a dungeon no longer adds its items by itself.
+- **My Set:** your character wearing the planned set, the gain over the gear you wear, what each item adds to the set, and where to get it. Items that no longer help can be taken out in one click. An item leaves the set once you equip it. The set lasts until you log out or reload; **Save my set** keeps it for that character's next login.
+- **Details panel:** click an item to see its score, what you wear now, every place it comes from, and its quest. Buttons add it to your set or your wish list, show it on your character, start the guide (WoW Forever, with Sharpie's Leveling Guide) or ignore it. It replaces the slot popup, and a quest click now opens it instead of starting the guide.
+- **Filters on top:** mode, profile, focus, level range and sources sit above the list. The loot and quest checkboxes are in the **Sources** menu.
+- **Ignore an item:** it isn't suggested again. Bring ignored items back from the Sources menu.
+- The list tells you when it's out of date, for example after you change gear or level up.
+- The menu arrows use your class colour, and with Gear Judge 3.12.0 the checkbox and scrollbars match the flat buttons.
+
+### 🐛 Fixes
+- Wearing a two-hander (a staff, say), a one-hander and an off-hand that only beat it together now show up when they drop in different places: Calculate pairs the best ones from every dungeon, quest, vendor and crafted list, and each row says what it's paired with. Before, only two-handers were listed.
+- Level range: profession quests well above the range are now left out too, so a level 60 Rare Fish quest no longer suggests the Lucky Fishing Hat at level 23. Holiday quests still show at any level.
+- Less chat spam: Calculate and switching views no longer print "Checked N dungeons", and clicking a zone no longer prints "Viewing ...".
+- Guide me there: if the Leveling Guide is still loading, it now says so instead of doing nothing.
+- Faster My Set, wish list and details panel: the hit and expertise cap rules are worked out once per redraw instead of for every set scored.
+- Clicking a zone redraws the list once instead of twice, and a dungeon still loading items no longer starts a second retry during Calculate.
+- Old scan results are no longer written to your saved settings (nothing read them back), which keeps that file smaller.
+- The wish list no longer redraws the Roadmap's panels while it's closed during an Auction House visit.
+- Wish List with Daylight UI's Auction House: the panel and its tab now sit beside Daylight UI's window (they were hidden with the game's own). Clicking a row there tells you what to search for in the Buy tab.
+- The Chain Upgrade leaderboard has a third tab, **Trade**, for the Auction House, Crafted and Vendors rows. They used to sit under Dungeons.
+- Dungeons up to 7 levels past the top of your level range are now checked, so at level 10 you can plan for Ragefire Chasm, Wailing Caverns and the Deadmines. Before, only dungeons you could already enter were checked, which left the Dungeons tab empty at low levels.
+- Wish List with TSM's Auction House window: the panel was off screen (TSM moves the game's window away). It now stands on its own, where you can drag it and it remembers the spot, and docks again if you switch TSM to the game's window. Clicking a row searches that item in TSM's Browse tab.
+- Clicking a Wish List row with nothing found now searches the item anyway (in TSM's Browse tab, or the game's Buy tab), so you can look for yourself.
+- With TSM, a Wish List row's tooltip notes that TSM's Advanced Item Search takes the item's full name (one suffix), where its Browse search shows every suffix.
+- Wish List searches wait while another search is out (the game's own on opening, yours, Daylight UI's) and no longer take its answer for theirs.
+- Wish List searches now read past the first batch of results, so a copy further down a long list (a pricier "of the Bear" among many cheaper suffixes) is no longer missed. At most 3 more batches per item, to stay within the Auction House's search limit.
+- Clicking a big row (Auction House, Crafted) is worked out over a few frames, like Calculate, instead of freezing the game for a moment.
+
 ## 🚀 v3.5.1
 
 ### 🐛 Fixes
