@@ -5,8 +5,8 @@
 -- profession met where the data says so. Holiday and repeatable quests are left out.
 -- Gray quests and quests that open within 2 levels are listed dimmed at the bottom.
 --
--- Everything comes from the QuestieDB addon at run time (its public QuestDB, NpcDB
--- and ObjectDB tables); nothing of it is copied into Roadmap. Without it the window
+-- Everything comes from the QuestieDB addon at run time (ns.LibQuestieDB, asked for
+-- in Roadmap.lua); nothing of it is copied into Roadmap. Without it the window
 -- says so. Open with /sgjq or the Zone Quests button in Roadmap.
 -- =============================================================
 local addonName, ns = ...
@@ -32,8 +32,10 @@ local EVENT_SORT = {
     [-21] = true, [-368] = true, [-365] = true, [-1000] = true,
 }
 
+-- name: "QuestDB" / "NpcDB" / "ObjectDB" / "ItemDB" -> ns.LibQuestieDB.Quest / .Npc / ...
 local function DB(name)
-    local db = _G[name]
+    local lib = ns.LibQuestieDB
+    local db = type(lib) == "table" and lib[(name:gsub("DB$", ""))]
     if type(db) == "table" and type(db.Get) == "function" then return db end
     return nil
 end
@@ -57,7 +59,7 @@ end
 local function RaceBit()
     local _, _, raceID = UnitRace("player")
     if not raceID then return nil end
-    local lib = _G.LibQuestieDB
+    local lib = ns.LibQuestieDB
     local byId = lib and lib.Enum and lib.Enum.raceMaskById
     if type(byId) == "table" and byId[raceID] then return byId[raceID] end
     if raceID == 95 or raceID == 96 then return 2 ^ (raceID - 63) end
@@ -146,7 +148,7 @@ end
 
 function ZQ.Build()
     if ZQ.Index or ZQ.Building or not HasQuestie() then return end
-    local okIds, ids = pcall(_G.QuestDB.GetAllIds)
+    local okIds, ids = pcall(DB("QuestDB").GetAllIds)
     if not okIds or type(ids) ~= "table" then return end
     local raceBit, classBit, faction = RaceBit(), ClassBit(), FactionLetter()
     local b = { i = 0, n = #ids, byZone = {} }

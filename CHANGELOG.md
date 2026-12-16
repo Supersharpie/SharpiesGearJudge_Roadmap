@@ -1,5 +1,10 @@
 # Sharpie's Gear Judge [Roadmap] - Version History
 
+## 🚀 v3.6.1
+
+### 🔧 QuestieDB
+- Reads QuestieDB the new way it asks addons to (QuestieDB 1.1.12 and later), so a later QuestieDB won't name Roadmap as needing an update. Older QuestieDB versions still work.
+
 ## 🚀 v3.6.0
 
 ### 🛒 Random-Suffix Greens (WoW Forever)

@@ -3,6 +3,13 @@
 -- =============================================================
 local addonName, ns = ...
 
+-- QuestieDB (optional): ask for it once, here; every file reads ns.LibQuestieDB.
+if GetLibQuestieDB then
+    ns.LibQuestieDB = GetLibQuestieDB(6, addonName) -- nil if refused; QuestieDB tells the player why
+else
+    ns.LibQuestieDB = _G.LibQuestieDB -- a QuestieDB from before 1.1.12
+end
+
 -- Connect to Main Addon's Global Variable
 local SGJ = _G["MSC"] 
 
@@ -222,15 +229,23 @@ SGJ.Roadmap = Roadmap
 
 -- =============================================================
 -- [[ QUESTIEDB (optional companion) ]]
--- With the QuestieDB addon loaded, the quest list reads its public QuestDB / NpcDB
--- tables at run time (nothing of it is copied into Roadmap): earlier quests a reward
+-- With the QuestieDB addon loaded, the quest list reads it (ns.LibQuestieDB, asked for
+-- at the top of this file) at run time (nothing of it is copied into Roadmap): earlier quests a reward
 -- quest needs, quests that lock each other out, reputation needs and quest givers.
 -- Without it everything works as before.
 -- =============================================================
+-- QuestieDB's Quest / Npc / Item / Object table, or nil without QuestieDB.
+local function QDB(name)
+    local lib = ns.LibQuestieDB
+    local db = type(lib) == "table" and lib[name]
+    if type(db) == "table" and type(db.Get) == "function" then return db end
+    return nil
+end
+
 local QuestieCache = {}
 local function QuestieGet(questID, key)
-    local db = _G.QuestDB
-    if type(db) ~= "table" or type(db.Get) ~= "function" or not questID then return nil end
+    local db = QDB("Quest")
+    if not db or not questID then return nil end
     local c = QuestieCache[questID]
     if not c then c = {}; QuestieCache[questID] = c end
     local v = c[key]
@@ -242,7 +257,7 @@ local function QuestieGet(questID, key)
     return v or nil
 end
 function Roadmap.HasQuestie()
-    return type(_G.QuestDB) == "table" and type(_G.QuestDB.Get) == "function"
+    return QDB("Quest") ~= nil
 end
 
 -- A quest another one locks out (one of a choose-one set already done) can't be taken.
@@ -320,13 +335,14 @@ function Roadmap.QuestieGiver(questID)
     local by = QuestieGet(questID, "startedBy")
     if type(by) ~= "table" then return nil end
     local npcs = by[1]
-    if type(npcs) == "table" and npcs[1] and type(_G.NpcDB) == "table" and _G.NpcDB.Get then
-        local ok, n = pcall(_G.NpcDB.Get, npcs[1], "name")
+    local npcDB, objDB = QDB("Npc"), QDB("Object")
+    if type(npcs) == "table" and npcs[1] and npcDB then
+        local ok, n = pcall(npcDB.Get, npcs[1], "name")
         if ok and type(n) == "string" then return n end
     end
     local objs = by[2]
-    if type(objs) == "table" and objs[1] and type(_G.ObjectDB) == "table" and _G.ObjectDB.Get then
-        local ok, n = pcall(_G.ObjectDB.Get, objs[1], "name")
+    if type(objs) == "table" and objs[1] and objDB then
+        local ok, n = pcall(objDB.Get, objs[1], "name")
         if ok and type(n) == "string" then return n end
     end
     return nil
@@ -2304,8 +2320,9 @@ function Roadmap.FormatMoney(copper)
 end
 
 local function QuestieNpc(id, field)
-    if type(_G.NpcDB) ~= "table" or not _G.NpcDB.Get then return nil end
-    local ok, v = pcall(_G.NpcDB.Get, id, field)
+    local db = QDB("Npc")
+    if not db then return nil end
+    local ok, v = pcall(db.Get, id, field)
     return ok and v or nil
 end
 
@@ -2374,8 +2391,9 @@ local function PickVendor(itemID, info)
             return id, (ns.VendorNPCLocal and ns.VendorNPCLocal[id]) or n[1], n[2]
         end
     end
-    if type(_G.ItemDB) == "table" and _G.ItemDB.Get then
-        local ok, list = pcall(_G.ItemDB.Get, itemID, "vendors")
+    local itemDB = QDB("Item")
+    if itemDB then
+        local ok, list = pcall(itemDB.Get, itemID, "vendors")
         for _, id in ipairs(ok and type(list) == "table" and list or {}) do
             local friendly = QuestieNpc(id, "friendlyToFaction")
             if type(friendly) == "string" and friendly:find(letter, 1, true) then -- nil: hostile to both
