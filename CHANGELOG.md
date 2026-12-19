@@ -1,5 +1,10 @@
 # Sharpie's Gear Judge [Roadmap] - Version History
 
+## 🚀 v3.6.2
+
+### 🐛 Fixes
+- The Defense floor rows no longer read your Defense as 0 on clients where the game's Defense value comes back empty: they read it the way the Skills window does.
+
 ## 🚀 v3.6.1
 
 ### 🔧 QuestieDB

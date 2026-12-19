@@ -1825,8 +1825,8 @@ local function ComputeCapRules(specName)
         for _, rule in ipairs(safetyCaps[playerClass]) do
             if rule.stat == "DEFENSE_FLOOR" then
                 -- Same floor the tooltips use (Era: level x 5 + 140; Forever: the raid target).
-                local b, m = 0, 0; if type(UnitDefense) == "function" then b, m = UnitDefense("player") end
-                local currentVal = (tonumber(b) or 0) + (tonumber(m) or 0)
+                local b, m = 0, 0; local core = _G.SharpiesGearJudge; local ud = (core and core.UnitDefense) or UnitDefense; if type(ud) == "function" then b, m = ud("player") end
+                local currentVal = (SGJ.SanitizeStat and (SGJ.SanitizeStat(b) + SGJ.SanitizeStat(m))) or ((tonumber(b) or 0) + (tonumber(m) or 0))
                 local floor = (SGJ.GetDefenseFloor and SGJ:GetDefenseFloor(rule)) or rule.base or 0
                 table_insert(caps.rules, { rule = rule, currentVal = currentVal, trueCap = floor, capped = (currentVal >= floor) })
             elseif not SGJ.IsForever then
