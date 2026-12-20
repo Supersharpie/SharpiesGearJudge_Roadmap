@@ -1,6 +1,6 @@
 # Roadmap Plugin for Sharpie's Gear Judge (SGJ)
 
-**Version 3.6.2** | Requires **Sharpie's Gear Judge** | Works on **WoW Forever**, **Classic Era** and **TBC Anniversary**
+**Version 3.7.0** | Requires **Sharpie's Gear Judge** | Works on **WoW Forever**, **Classic Era** and **TBC Anniversary**
 
 **Roadmap** is a progression planning tool for **Sharpie's Gear Judge**. It scans every dungeon, plus the quest rewards in every zone, to build a personalized "Upgrade Leaderboard" showing which dungeons and quest zones offer the biggest power gains for your character.
 
@@ -60,7 +60,7 @@
 ### ⭐ Wish List
 * **Add items** from the details panel, by right-clicking any item row, or by shift-clicking an item link while the Wish List is open. Saved per character.
 * **Random-suffix items:** keep one suffix, any suffix of the item, or a loose entry such as "any Shoulder with 'of the Bear', level 27-32".
-* **At the Auction House (WoW Forever):** a panel beside it searches for every entry and shows what's for sale, the cheapest upgrade and what it adds. Click an entry to open it in the Auction House; you do the buying.
+* **At the Auction House (WoW Forever):** a panel beside it searches for every entry and shows what's for sale, the cheapest upgrade and what it adds. Click an entry to open it in the Auction House; you do the buying. Right-click an entry (or click its **x**) to take it off the list, and **Open Wish List** opens the full list.
 * **Auctionator:** copy the list as a shopping list to import.
 
 ### 📍 Zone Quests (WoW Forever, needs QuestieDB)

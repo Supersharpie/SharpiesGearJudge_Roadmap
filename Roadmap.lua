@@ -58,6 +58,53 @@ if ns.QuestDB then
         end
     end
 end
+-- WoW Forever raids and content that aren't in the game yet (2026-12-19, Discord report: Ahn'Qiraj and Naxxramas rewards
+-- suggested at 60). foreverchanges and Wowhead list them, so the generated data files keep them; they are dropped here at
+-- load, before anything can scan them. When one goes live, delete its lines.
+if SGJ.IsForever then
+    local LATER_ZONES = { "Ahn'Qiraj Quests", "Ruins of Ahn'Qiraj", "Naxxramas Quests", "Blackwing Lair Quests", "Zul'Gurub",
+        "Silithus Quests",   -- every reward is from the Ahn'Qiraj war or Cenarion Hold
+        "Invasion Quests",   -- the Scourge Invasion (Naxxramas)
+        "Legendary Quests",  -- Atiesh (Naxxramas), Thunderfury (Molten Core)
+        "Epic Quests" }      -- Malfurion's Signet Ring (the Emerald Dragons)
+    for _, zone in ipairs(LATER_ZONES) do
+        SGJ.DungeonDB[zone] = nil
+        if ns.DungeonDB then ns.DungeonDB[zone] = nil end -- the zone list and the scan fall back to this table
+    end
+
+    -- Quests that need that content but are listed under an ordinary zone: { first, last } quest IDs
+    local LATER_QUESTS = {
+        { 7782, 7782 }, { 7784, 7784 },                   -- The Lord of Blackrock (Nefarian's head)
+        { 8053, 8079 }, { 8183, 8183 }, { 8201, 8201 },   -- Zul'Gurub: Paragons of Power, Heart of Hakkar, Collection of Heads
+        { 8620, 8620 }, { 8729, 8729 }, { 8736, 8736 },   -- The Only Prescription, the Scepter of the Shifting Sands chain
+        { 8747, 8766 },                                   -- Brood of Nozdormu rings (Temple of Ahn'Qiraj)
+        { 9227, 9228 },                                   -- Argent Dawn Armaments of Battle (Naxxramas)
+    }
+    local function IsLaterQuest(id)
+        for _, r in ipairs(LATER_QUESTS) do if id >= r[1] and id <= r[2] then return true end end
+        return false
+    end
+    for _, items in pairs(SGJ.DungeonDB) do
+        for itemID, info in pairs(items) do
+            if info.questID and IsLaterQuest(info.questID) then items[itemID] = nil end
+        end
+    end
+
+    -- Crafted gear whose materials (or recipe) come from there, by the client's reagent table (build 71427)
+    local LATER_CRAFTS = {
+        -- Molten Core: Fiery Core, Lava Core, Core Leather, Sulfuron Ingot
+        16979, 16980, 16982, 16983, 16984, 16988, 16989, 17013, 17014, 17015, 17016, 17193, 18263, 18282, 19148, 19149, 19156, 19157, 19162, 19163, 19164, 19165, 19166, 19167, 19168, 19169, 19170, 20039,
+        -- Zul'Gurub: Bloodvine, Primal Bat / Tiger Leather, Souldarite
+        19682, 19683, 19684, 19685, 19686, 19687, 19688, 19689, 19690, 19691, 19692, 19693, 19694, 19695, 19998, 19999, 22660, 22756, 22759,
+        -- Ahn'Qiraj and Silithus: Obsidian Shards, Silithid parts, Dreamscale; then Cenarion Circle recipes
+        20380, 20476, 20477, 20478, 20479, 20480, 20481, 22191, 22194, 22195, 22196, 22197, 22198,
+        22757, 22758, 22760, 22761,
+        -- Naxxramas: Frozen Rune
+        22652, 22654, 22655, 22658, 22661, 22662, 22663, 22664, 22665, 22666, 22669, 22670, 22671,
+    }
+    local crafted = SGJ.DungeonDB["Crafted"]
+    if crafted then for _, itemID in ipairs(LATER_CRAFTS) do crafted[itemID] = nil end end
+end
 -- Quest details (giver, level, chain step) from D5_Quests_Forever.lua, read by the quest list.
 if ns.QuestInfo then
     SGJ.QuestInfo = SGJ.QuestInfo or {}

@@ -133,12 +133,13 @@ end
 function Roadmap:RemoveWish(i)
     local list = Wishes()
     if not list[i] then return end
-    table.remove(list, i)
+    Roadmap.WishSearch.gone[table.remove(list, i)] = true
     Changed()
 end
 
 function Roadmap:ClearWishes()
     local db, guid = SharpiesGearJudgeDB, UnitGUID and UnitGUID("player")
+    for _, w in ipairs(Wishes()) do Roadmap.WishSearch.gone[w] = true end
     if db and db.RoadmapWishes and guid then db.RoadmapWishes[guid] = nil end
     for k in pairs(scratch) do scratch[k] = nil end
     Changed()
@@ -224,7 +225,8 @@ end
 -- throttle is ready. An entry: a browse for its item (by name) or, for a loose entry, for its
 -- slot and level range; then a search of each matching listing for the actual auctions.
 -- =============================================================
-local AHS = { hits = {}, queue = {}, open = false }
+-- gone: entries taken off the list; a running search skips what is left of them.
+local AHS = { hits = {}, queue = {}, open = false, gone = setmetatable({}, { __mode = "k" }) }
 Roadmap.WishSearch = AHS
 
 local function Sort(order, fallback, reverse)
@@ -363,12 +365,17 @@ function Next()
     AHS.pending = nil
     if not (AHS.open and AHS.running) then return end
     local job = table.remove(AHS.queue, 1)
+    while job and AHS.gone[job.wish] do
+        if job.kind == "browse" then AHS.step = (AHS.step or 0) + 1 end -- keeps "Searching 3 of 5" counting right
+        job = table.remove(AHS.queue, 1)
+    end
     if not job then Done(); return end
     if job.wish ~= AHS.current then AHS.step = (AHS.step or 0) + 1 end
     AHS.current = job.wish
     if Roadmap.RefreshWishAH then Roadmap.RefreshWishAH() end
     local function Send()
         if not (AHS.open and AHS.running) then return end
+        if AHS.gone[job.wish] then Next(); return end -- taken off the list while waiting below
         if (C_AuctionHouse.IsThrottledMessageSystemReady and not C_AuctionHouse.IsThrottledMessageSystemReady())
             or ForeignOut() or foreignTail then
             C_Timer.After(0.25, Send); return
@@ -545,6 +552,7 @@ local function HitTooltip(owner, w, scorer)
     if not w.loose and TSMAH() then
         GameTooltip:AddLine(L["TSM: open Advanced Item Search first to search this exact suffix."], 0.6, 0.6, 0.6, true)
     end
+    GameTooltip:AddLine(L["Right-click: take off wish list"], 0.6, 0.6, 0.6)
     GameTooltip:Show()
 end
 
@@ -716,17 +724,36 @@ local function SavedClosed(v)
     return db.RoadmapWishAHClosed and true or false
 end
 
+-- The Roadmap's Wish List view, from the Auction House.
+local function OpenWishList()
+    if not SGJ.OpenMainWindow then return end
+    SGJ.OpenMainWindow("ViewRoadmap")
+    Roadmap:SetView("wish")
+end
+
 local function AHRow(i)
     local row = CreateFrame("Button", nil, ah.Child)
+    row:RegisterForClicks("LeftButtonUp", "RightButtonUp")
     row:SetSize(ah.Child:GetWidth(), AROW_H - 2); row:SetPoint("TOPLEFT", 0, -(i - 1) * AROW_H)
     row.Fill = row:CreateTexture(nil, "BACKGROUND"); row.Fill:SetAllPoints(); row.Fill:SetColorTexture(1, 1, 1, 0.03)
     local hl = row:CreateTexture(nil, "HIGHLIGHT"); hl:SetAllPoints(); hl:SetColorTexture(1, 1, 1, 0.06)
     row.Icon = row:CreateTexture(nil, "ARTWORK"); row.Icon:SetSize(26, 26); row.Icon:SetPoint("LEFT", 4, 0)
-    row.Name = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall"); row.Name:SetPoint("TOPLEFT", 36, -4); row.Name:SetPoint("RIGHT", -4, 0)
+    row.Name = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall"); row.Name:SetPoint("TOPLEFT", 36, -4); row.Name:SetPoint("RIGHT", -24, 0)
     row.Name:SetJustifyH("LEFT"); row.Name:SetWordWrap(false)
-    row.Hit = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall"); row.Hit:SetPoint("BOTTOMLEFT", 36, 4); row.Hit:SetPoint("RIGHT", -4, 0)
+    row.Hit = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall"); row.Hit:SetPoint("BOTTOMLEFT", 36, 4); row.Hit:SetPoint("RIGHT", -24, 0)
     row.Hit:SetJustifyH("LEFT"); row.Hit:SetWordWrap(false)
-    row:SetScript("OnClick", function(self) OpenHit(self.Wish, Roadmap.GainScorer()) end)
+    row.Remove = CreateFrame("Button", nil, row, "UIPanelCloseButton"); row.Remove:SetSize(20, 20); row.Remove:SetPoint("RIGHT", -2, 0)
+    row.Remove:SetScript("OnClick", function(self) GameTooltip:Hide(); Roadmap:RemoveWish(self:GetParent().Index) end)
+    row.Remove:SetScript("OnEnter", function(self) GameTooltip:SetOwner(self, "ANCHOR_RIGHT"); GameTooltip:SetText(L["Take off wish list"]); GameTooltip:Show() end)
+    row.Remove:SetScript("OnLeave", GameTooltip_Hide)
+    row:SetScript("OnClick", function(self, button)
+        if not self.Wish then return end
+        if button ~= "RightButton" then OpenHit(self.Wish, Roadmap.GainScorer()); return end
+        GameTooltip:Hide()
+        Roadmap:RemoveWish(self.Index)
+        -- the next entry moved up under the mouse: its tooltip
+        if self.Wish and self:IsMouseOver() then HitTooltip(self, self.Wish, Roadmap.GainScorer()) end
+    end)
     row:SetScript("OnEnter", function(self) HitTooltip(self, self.Wish, Roadmap.GainScorer()) end)
     row:SetScript("OnLeave", GameTooltip_Hide)
     return row
@@ -786,6 +813,10 @@ local function CreateAHPanel()
     ah.Title:SetText(L["Wish List"]); ah.Title:SetTextColor(TC("Accent", 1, 0.82, 0))
     local close = CreateFrame("Button", nil, ah, "UIPanelCloseButton"); close:SetSize(24, 24); close:SetPoint("TOPRIGHT", -2, -2)
     close:SetScript("OnClick", function() SavedClosed(true); ah:Hide(); ah.Tab:Show() end)
+    ah.Open = UI.Button(ah, 150, 20, L["Open Wish List"]); ah.Open:SetPoint("TOPRIGHT", -28, -5)
+    ah.Open:SetScript("OnClick", OpenWishList)
+    ah.Title:SetPoint("TOPRIGHT", ah.Open, "TOPLEFT", -6, -5); ah.Title:SetJustifyH("LEFT"); ah.Title:SetWordWrap(false)
+    UI.AddTooltip(ah.Open, L["Open Wish List"], L["Opens your full wish list in the Roadmap."])
     ah.Status = ah:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall"); ah.Status:SetPoint("TOPLEFT", 10, -30); ah.Status:SetPoint("RIGHT", -10, 0)
     ah.Status:SetJustifyH("LEFT"); ah.Status:SetTextColor(TC("Muted", 0.6, 0.6, 0.6))
     ah.Search = UI.Button(ah, 290, 22, L["Search the Auction House"], true); ah.Search:SetPoint("TOPLEFT", 10, -48)
@@ -811,7 +842,7 @@ function Roadmap.RefreshWishAH()
     for i, w in ipairs(list) do
         local row = ah.Rows[i]
         if not row then row = AHRow(i); ah.Rows[i] = row end
-        row.Wish = w
+        row.Wish, row.Index = w, i
         local name = WishLabel(w)
         row.Icon:SetTexture(WishIcon(w)); row.Name:SetText(name)
         row.Hit:SetText(HitText(w, scorer))

@@ -1,5 +1,13 @@
 # Sharpie's Gear Judge [Roadmap] - Version History
 
+## 🚀 v3.7.0
+
+### ✨ New
+- **Wish List at the Auction House (WoW Forever):** right-click an item, or click its **x**, to take it off your wish list without leaving the Auction House. A new **Open Wish List** button opens the full list in the Roadmap.
+
+### 🐛 Fixes
+- **No more gear you can't get yet (WoW Forever):** the Roadmap suggested quest rewards and crafted gear from content that isn't in the game yet: Ahn'Qiraj (and Silithus), Naxxramas, Blackwing Lair, Zul'Gurub and Molten Core. They no longer show. (Thanks, Malt!)
+
 ## 🚀 v3.6.2
 
 ### 🐛 Fixes
