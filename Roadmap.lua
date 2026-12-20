@@ -67,7 +67,10 @@ if SGJ.IsForever then
         "Invasion Quests",   -- the Scourge Invasion (Naxxramas)
         "Legendary Quests",  -- Atiesh (Naxxramas), Thunderfury (Molten Core)
         "Epic Quests" }      -- Malfurion's Signet Ring (the Emerald Dragons)
-    for _, zone in ipairs(LATER_ZONES) do SGJ.DungeonDB[zone] = nil end
+    for _, zone in ipairs(LATER_ZONES) do
+        SGJ.DungeonDB[zone] = nil
+        if ns.DungeonDB then ns.DungeonDB[zone] = nil end -- the zone list and the scan fall back to this table
+    end
 
     -- Quests that need that content but are listed under an ordinary zone: { first, last } quest IDs
     local LATER_QUESTS = {
