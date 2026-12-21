@@ -1,5 +1,10 @@
 # Sharpie's Gear Judge [Roadmap] - Version History
 
+## 🚀 v3.7.1
+
+### 🐛 Fixes
+- **Wish List at the Auction House:** when you scale the Auction House window on its own (with BlizzMove, for example), the Wish List panel beside it now scales with it, text included. Before, only its height grew.
+
 ## 🚀 v3.7.0
 
 ### ✨ New

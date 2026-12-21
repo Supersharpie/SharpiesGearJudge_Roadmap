@@ -761,10 +761,22 @@ end
 
 -- Beside whichever Auction House window is on screen: the game's, or Daylight UI's (which hides the
 -- game's), so the panel isn't parented to either and is hidden when the Auction House closes.
-local ahWatch, ahFloating, ahTSM = nil, false, false
+local ahWatch, ahFloating, ahTSM, ahScale = nil, false, false, 1
+-- The panel takes the host window's scale, so a window scaled on its own (BlizzMove) scales the panel's text too.
+local function SetAHScale(s)
+    if not (s and s > 0) then s = 1 end
+    ahScale = s
+    ah:SetScale(s); ah.Tab:SetScale(s)
+end
+local function HostScale(host)
+    local hs, us = host and host.GetEffectiveScale and host:GetEffectiveScale(), UIParent:GetEffectiveScale()
+    if not (type(hs) == "number" and type(us) == "number" and us > 0) then return 1 end
+    return hs / us
+end
 -- Under TSM the panel stands on its own: dragged where you like, the spot kept.
 local function FloatAH()
     ahFloating = true
+    SetAHScale(1)
     ah:SetFrameStrata("HIGH"); ah.Tab:SetFrameStrata("HIGH")
     ah:SetFrameLevel(50); ah.Tab:SetFrameLevel(50)
     ah:ClearAllPoints()
@@ -785,6 +797,7 @@ local function AnchorAH()
     ahFloating = false
     local host = DaylightAH() or AuctionHouseFrame
     if not host then return end
+    SetAHScale(HostScale(host))
     local strata, level = host:GetFrameStrata(), tonumber(host:GetFrameLevel()) or 0
     if type(strata) == "string" then ah:SetFrameStrata(strata); ah.Tab:SetFrameStrata(strata) end
     ah:SetFrameLevel(level + 10); ah.Tab:SetFrameLevel(level + 10)
@@ -872,10 +885,13 @@ function Roadmap.ShowWishAH(retried)
     -- Daylight UI may open its window after this event: anchor again once it has.
     if not retried then C_Timer.After(0.2, function() if AHS.open then AnchorAH() end end) end
     -- TSM's "switch to the default UI" button and its TSM tab swap windows while the Auction House
-    -- stays open: dock or float again when that happens.
+    -- stays open, and the window may be scaled while open: dock, float or rescale when that happens.
     if not ahWatch and C_Timer.NewTicker then
         ahWatch = C_Timer.NewTicker(0.5, function()
-            if AHS.open and ahTSM ~= TSMAH() then AnchorAH() end
+            if not AHS.open then return end
+            if ahTSM ~= TSMAH() then AnchorAH(); return end
+            -- the Auction House window was scaled (BlizzMove's scroll wheel): follow it
+            if not ahFloating and math.abs(HostScale(DaylightAH() or AuctionHouseFrame) - ahScale) > 0.001 then AnchorAH() end
         end)
     end
 end
