@@ -8,6 +8,7 @@ SGJ.ZoneMeta = SGJ.ZoneMeta or {}
 -- WOW FOREVER QUEST REWARDS
 -- Generated from foreverchanges.pro/quests (all zones, Forever beta) by
 -- SharpiesGearJudge-Research/quests/gen_quests.py. Rerun it instead of editing by hand.
+-- Then checked against Wowhead: quests/roadmap_check/apply_fixes.py adds what that list lacks (2026-12-21).
 -- Only rewards you can equip are listed. side = only that faction can get it;
 -- class = a class quest's reward. choice = the quest ID when the reward is
 -- one of several to choose from (the Roadmap suggests at most one per quest).
@@ -129,22 +130,22 @@ SGJ.DungeonDB["Alterac Mountains Quests"] = {
 
 SGJ.ZoneMeta["Alterac Valley Quests"] = { name = "Alterac Valley Quests", min = 51, world = true }
 SGJ.DungeonDB["Alterac Valley Quests"] = {
-    [17902] = { name = "Stormpike Insignia Rank 4", source = "Earned Reverence", slot = "Trinket", type = "Trinket", zone = "Alterac Valley Quests", reqLevel = 51, questID = 7170 },
+    [17902] = { name = "Stormpike Insignia Rank 4", source = "Earned Reverence", slot = "Trinket", type = "Trinket", zone = "Alterac Valley Quests", reqLevel = 51, questID = 7170, side = "Alliance" },
     [17907] = { name = "Frostwolf Insignia Rank 4", source = "Earned Reverence", slot = "Trinket", type = "Trinket", zone = "Alterac Valley Quests", reqLevel = 51, questID = 7165, side = "Horde" },
     [19106] = { name = "Ice Barbed Spear", source = "Hero of the Frostwolf", slot = "Two-Hand", type = "Polearm", zone = "Alterac Valley Quests", reqLevel = 51, questID = 8272 },
     [19107] = { name = "Bloodseeker", source = "Hero of the Frostwolf", slot = "Ranged", type = "Crossbow", zone = "Alterac Valley Quests", reqLevel = 51, questID = 8272 },
     [19108] = { name = "Wand of Biting Cold", source = "Hero of the Frostwolf", slot = "Ranged", type = "Wand", zone = "Alterac Valley Quests", reqLevel = 51, questID = 8272 },
-    [20648] = { name = "Cold Forged Hammer", source = "Hero of the Frostwolf", slot = "Main Hand", type = "One-Handed Mace", zone = "Alterac Valley Quests", reqLevel = 51, questID = 8272 },
-    [17906] = { name = "Frostwolf Insignia Rank 3", source = "Honored Amongst the Clan", slot = "Trinket", type = "Trinket", zone = "Alterac Valley Quests", reqLevel = 51, questID = 7164 },
-    [17901] = { name = "Stormpike Insignia Rank 3", source = "Honored Amongst the Guard", slot = "Trinket", type = "Trinket", zone = "Alterac Valley Quests", reqLevel = 51, questID = 7169 },
-    [17903] = { name = "Stormpike Insignia Rank 5", source = "Legendary Heroes", slot = "Trinket", type = "Trinket", zone = "Alterac Valley Quests", reqLevel = 51, questID = 7171 },
-    [17908] = { name = "Frostwolf Insignia Rank 5", source = "Legendary Heroes", slot = "Trinket", type = "Trinket", zone = "Alterac Valley Quests", reqLevel = 51, questID = 7166 },
+    [20648] = { name = "Cold Forged Hammer", source = "Hero of the Frostwolf", slot = "Main Hand", type = "One-Handed Mace", zone = "Alterac Valley Quests", reqLevel = 58, questID = 8272 },
+    [17906] = { name = "Frostwolf Insignia Rank 3", source = "Honored Amongst the Clan", slot = "Trinket", type = "Trinket", zone = "Alterac Valley Quests", reqLevel = 51, questID = 7164, side = "Horde" },
+    [17901] = { name = "Stormpike Insignia Rank 3", source = "Honored Amongst the Guard", slot = "Trinket", type = "Trinket", zone = "Alterac Valley Quests", reqLevel = 51, questID = 7169, side = "Alliance" },
+    [17903] = { name = "Stormpike Insignia Rank 5", source = "Legendary Heroes", slot = "Trinket", type = "Trinket", zone = "Alterac Valley Quests", reqLevel = 51, questID = 7171, side = "Alliance" },
+    [17908] = { name = "Frostwolf Insignia Rank 5", source = "Legendary Heroes", slot = "Trinket", type = "Trinket", zone = "Alterac Valley Quests", reqLevel = 51, questID = 7166, side = "Horde" },
     [17690] = { name = "Frostwolf Insignia Rank 1", source = "Proving Grounds", slot = "Trinket", type = "Trinket", zone = "Alterac Valley Quests", reqLevel = 51, questID = 7161, side = "Horde" },
-    [17691] = { name = "Stormpike Insignia Rank 1", source = "Proving Grounds", slot = "Trinket", type = "Trinket", zone = "Alterac Valley Quests", reqLevel = 51, questID = 7162 },
-    [17900] = { name = "Stormpike Insignia Rank 2", source = "Rise and Be Recognized", slot = "Trinket", type = "Trinket", zone = "Alterac Valley Quests", reqLevel = 51, questID = 7168 },
-    [17905] = { name = "Frostwolf Insignia Rank 2", source = "Rise and Be Recognized", slot = "Trinket", type = "Trinket", zone = "Alterac Valley Quests", reqLevel = 51, questID = 7163 },
-    [17904] = { name = "Stormpike Insignia Rank 6", source = "The Eye of Command", slot = "Trinket", type = "Trinket", zone = "Alterac Valley Quests", reqLevel = 51, questID = 7172 },
-    [17909] = { name = "Frostwolf Insignia Rank 6", source = "The Eye of Command", slot = "Trinket", type = "Trinket", zone = "Alterac Valley Quests", reqLevel = 51, questID = 7167 },
+    [17691] = { name = "Stormpike Insignia Rank 1", source = "Proving Grounds", slot = "Trinket", type = "Trinket", zone = "Alterac Valley Quests", reqLevel = 51, questID = 7162, side = "Alliance" },
+    [17900] = { name = "Stormpike Insignia Rank 2", source = "Rise and Be Recognized", slot = "Trinket", type = "Trinket", zone = "Alterac Valley Quests", reqLevel = 51, questID = 7168, side = "Alliance" },
+    [17905] = { name = "Frostwolf Insignia Rank 2", source = "Rise and Be Recognized", slot = "Trinket", type = "Trinket", zone = "Alterac Valley Quests", reqLevel = 51, questID = 7163, side = "Horde" },
+    [17904] = { name = "Stormpike Insignia Rank 6", source = "The Eye of Command", slot = "Trinket", type = "Trinket", zone = "Alterac Valley Quests", reqLevel = 51, questID = 7172, side = "Alliance" },
+    [17909] = { name = "Frostwolf Insignia Rank 6", source = "The Eye of Command", slot = "Trinket", type = "Trinket", zone = "Alterac Valley Quests", reqLevel = 51, questID = 7167, side = "Horde" },
 }
 
 SGJ.ZoneMeta["Arathi Highlands Quests"] = { name = "Arathi Highlands Quests", min = 30, world = true }
@@ -154,6 +155,7 @@ SGJ.DungeonDB["Arathi Highlands Quests"] = {
     [270069] = { name = "Mindslicer", source = "Call to Arms", slot = "Main Hand", type = "Dagger", zone = "Arathi Highlands Quests", reqLevel = 30, questID = 679, side = "Horde", choice = 679 },
     [4975] = { name = "Vigilant Buckler", source = "Malin's Request", slot = "Shield", type = "Shield", zone = "Arathi Highlands Quests", reqLevel = 30, questID = 697, side = "Alliance", choice = 697 },
     [15104] = { name = "Wingborne Boots", source = "Malin's Request", slot = "Feet", type = "Cloth Armor", zone = "Arathi Highlands Quests", reqLevel = 30, questID = 697, side = "Alliance", choice = 697 },
+    [270066] = { name = "Tower Boots", source = "Malin's Request", slot = "Feet", type = "Leather Armor", zone = "Arathi Highlands Quests", reqLevel = 30, questID = 697, side = "Alliance", choice = 697 },
     [4741] = { name = "Stromgarde Cavalry Leggings", source = "Stromgarde Badges", slot = "Legs", type = "Mail Armor", zone = "Arathi Highlands Quests", reqLevel = 30, questID = 682, side = "Alliance", choice = 682 },
     [270056] = { name = "Stromgarde Librarian Leggings", source = "Stromgarde Badges", slot = "Legs", type = "Cloth Armor", zone = "Arathi Highlands Quests", reqLevel = 30, questID = 682, side = "Alliance", choice = 682 },
     [270057] = { name = "Stromgarde Operative Pants", source = "Stromgarde Badges", slot = "Legs", type = "Leather Armor", zone = "Arathi Highlands Quests", reqLevel = 30, questID = 682, side = "Alliance", choice = 682 },
@@ -167,9 +169,12 @@ SGJ.DungeonDB["Arathi Highlands Quests"] = {
     [4745] = { name = "War Rider Bracers", source = "Wanted! Otto and Falconcrest", slot = "Wrist", type = "Mail Armor", zone = "Arathi Highlands Quests", reqLevel = 30, questID = 685, side = "Alliance", choice = 685 },
     [5247] = { name = "Rod of Sorrow", source = "Wanted! Otto and Falconcrest", slot = "Ranged", type = "Wand", zone = "Arathi Highlands Quests", reqLevel = 30, questID = 685, side = "Alliance", choice = 685 },
     [270080] = { name = "Arathi Armbands", source = "Wanted! Otto and Falconcrest", slot = "Wrist", type = "Leather Armor", zone = "Arathi Highlands Quests", reqLevel = 30, questID = 685, side = "Alliance", choice = 685 },
-    [278567] = { name = "Stromgarde Hood", source = "Ground to Keep", slot = "Head", type = "Cloth Armor", zone = "Arathi Highlands Quests", reqLevel = 32, questID = 92867 },
+    [278567] = { name = "Stromgarde Hood", source = "Ground to Keep", slot = "Head", type = "Cloth Armor", zone = "Arathi Highlands Quests", reqLevel = 32, questID = 92867, side = "Alliance", choice = 92867 },
+    [280505] = { name = "Old Leather Jacket", source = "Ground to Keep", slot = "Chest", type = "Leather Armor", zone = "Arathi Highlands Quests", reqLevel = 32, questID = 92867, side = "Alliance", choice = 92867 },
     [4507] = { name = "Pit Fighter's Shield", source = "Trol'kalar", slot = "Shield", type = "Shield", zone = "Arathi Highlands Quests", reqLevel = 32, questID = 646, side = "Horde", choice = 646 },
     [4508] = { name = "Blood-tinged Armor", source = "Trol'kalar", slot = "Chest", type = "Mail Armor", zone = "Arathi Highlands Quests", reqLevel = 32, questID = 646, side = "Horde", choice = 646 },
+    [270082] = { name = "Ceremonial Gown", source = "Trol'kalar", slot = "Chest", type = "Cloth Armor", zone = "Arathi Highlands Quests", reqLevel = 32, questID = 646, side = "Horde", choice = 646 },
+    [270083] = { name = "Blooded Pants", source = "Trol'kalar", slot = "Legs", type = "Leather Armor", zone = "Arathi Highlands Quests", reqLevel = 32, questID = 646, side = "Horde", choice = 646 },
     [4549] = { name = "Seafire Band", source = "Death From Below", slot = "Finger", type = "Ring", zone = "Arathi Highlands Quests", reqLevel = 35, questID = 667, choice = 667 },
     [4550] = { name = "Coldwater Ring", source = "Death From Below", slot = "Finger", type = "Ring", zone = "Arathi Highlands Quests", reqLevel = 35, questID = 667, choice = 667 },
     [4511] = { name = "Black Water Hammer", source = "Deep Sea Salvage", slot = "Main Hand", type = "One-Handed Mace", zone = "Arathi Highlands Quests", reqLevel = 35, questID = 662 },
@@ -214,7 +219,7 @@ SGJ.DungeonDB["Ashenvale Quests"] = {
     [270049] = { name = "Mavoris's Warstaff", source = "Insane Druids", slot = "Two-Hand", type = "Staff", zone = "Ashenvale Quests", reqLevel = 24, questID = 1012, side = "Alliance", choice = 1012 },
     [5817] = { name = "Lunaris Bow", source = "Answered Questions", slot = "Ranged", type = "Bow", zone = "Ashenvale Quests", reqLevel = 25, questID = 1044, side = "Alliance", choice = 1044 },
     [5818] = { name = "Moonbeam Wand", source = "Answered Questions", slot = "Ranged", type = "Wand", zone = "Ashenvale Quests", reqLevel = 25, questID = 1044, side = "Alliance", choice = 1044 },
-    [281290] = { name = "Replica Crescent Necklace", source = "Gleaming Crescent Necklace", slot = "Neck", type = "Amulet", zone = "Ashenvale Quests", reqLevel = 25, questID = 98027, side = "Alliance" },
+    [281290] = { name = "Replica Crescent Necklace", source = "Gleaming Crescent Necklace", slot = "Neck", type = "Amulet", zone = "Ashenvale Quests", reqLevel = 22, questID = 98027, side = "Alliance" },
     [5820] = { name = "Faerie Mantle", source = "The Branch of Cenarius", slot = "Shoulder", type = "Cloth Armor", zone = "Ashenvale Quests", reqLevel = 26, questID = 1031, side = "Alliance", choice = 1031 },
     [11229] = { name = "Brightscale Girdle", source = "The Branch of Cenarius", slot = "Waist", type = "Mail Armor", zone = "Ashenvale Quests", reqLevel = 26, questID = 1031, side = "Alliance", choice = 1031 },
 }
@@ -226,9 +231,18 @@ SGJ.DungeonDB["Azshara Quests"] = {
     [260178] = { name = "Honor Guard's Plate", source = "Ley of the Land", slot = "Chest", type = "Plate Armor", zone = "Azshara Quests", reqLevel = 45, questID = 91685, side = "Horde", choice = 91685 },
     [260179] = { name = "Barkwoven Belt", source = "Ley of the Land", slot = "Waist", type = "Leather Armor", zone = "Azshara Quests", reqLevel = 45, questID = 91685, side = "Horde", choice = 91685 },
     [259890] = { name = "Deep-Sea Waders", source = "Winter Frontier Fishery", slot = "Feet", type = "Cloth Armor", zone = "Azshara Quests", reqLevel = 45, questID = 91610, side = "Horde" },
+    [260183] = { name = "Sacred Bangle", source = "Blackmaw Counter-Offensive", slot = "Wrist", type = "Leather Armor", zone = "Azshara Quests", reqLevel = 47, questID = 86814, choice = 86814 },
+    [260184] = { name = "Cliff Walker's Cinch", source = "Blackmaw Counter-Offensive", slot = "Waist", type = "Plate Armor", zone = "Azshara Quests", reqLevel = 47, questID = 86814, choice = 86814 },
+    [260185] = { name = "Hippogryph Hide Boots", source = "Blackmaw Counter-Offensive", slot = "Feet", type = "Mail Armor", zone = "Azshara Quests", reqLevel = 47, questID = 86814, choice = 86814 },
+    [259892] = { name = "Feardred's Cleansed Amulet", source = "Master Feardred", slot = "Neck", type = "Amulet", zone = "Azshara Quests", reqLevel = 47, questID = 86777, choice = 86777 },
+    [260166] = { name = "Rageroar's Best Club", source = "Master Feardred", slot = "Two-Hand", type = "Two-Handed Mace", zone = "Azshara Quests", reqLevel = 47, questID = 86777, choice = 86777 },
+    [260167] = { name = "Adventurer's Lost Boots", source = "Master Feardred", slot = "Feet", type = "Leather Armor", zone = "Azshara Quests", reqLevel = 47, questID = 86777, choice = 86777 },
     [260180] = { name = "Scout's Dagger", source = "Murloc Thieves", slot = "One-Hand", type = "Dagger", zone = "Azshara Quests", reqLevel = 47, questID = 89037, side = "Alliance", choice = 89037 },
     [260181] = { name = "Sentinel's Plate", source = "Murloc Thieves", slot = "Chest", type = "Plate Armor", zone = "Azshara Quests", reqLevel = 47, questID = 89037, side = "Alliance", choice = 89037 },
     [260182] = { name = "Elunar Belt", source = "Murloc Thieves", slot = "Waist", type = "Leather Armor", zone = "Azshara Quests", reqLevel = 47, questID = 89037, side = "Alliance", choice = 89037 },
+    [260168] = { name = "Mourner's Shroud", source = "Potential Panacea", slot = "Back", type = "Cloak", zone = "Azshara Quests", reqLevel = 47, questID = 86813, choice = 86813 },
+    [260169] = { name = "Amice of Sorrow", source = "Potential Panacea", slot = "Shoulder", type = "Cloth Armor", zone = "Azshara Quests", reqLevel = 47, questID = 86813, choice = 86813 },
+    [260171] = { name = "Timbermaw Prayer Beads", source = "Potential Panacea", slot = "Neck", type = "Amulet", zone = "Azshara Quests", reqLevel = 47, questID = 86813, choice = 86813 },
     [260208] = { name = "Prelate's Orb", source = "The Head of the Serpent", slot = "Held In Off-hand", type = "Held In Off-hand", zone = "Azshara Quests", reqLevel = 47, questID = 88813, side = "Alliance", choice = 88813 },
     [260209] = { name = "Truesong's Hammer", source = "The Head of the Serpent", slot = "Main Hand", type = "One-Handed Mace", zone = "Azshara Quests", reqLevel = 47, questID = 88813, side = "Alliance", choice = 88813 },
     [260201] = { name = "Highborne Memory Crystal", source = "Your Final Reward", slot = "Held In Off-hand", type = "Held In Off-hand", zone = "Azshara Quests", reqLevel = 47, questID = 89053, side = "Alliance", choice = 89053 },
@@ -265,7 +279,7 @@ SGJ.DungeonDB["Badlands Quests"] = {
 }
 
 SGJ.QuestDB["Blackfathom Deeps"] = {
-    [6743] = { name = "Sustaining Ring", source = "Knowledge in the Deeps", slot = "Finger", type = "Ring", zone = "Blackfathom Deeps", reqLevel = 10, questID = 971, side = "Alliance" },
+    [6743] = { name = "Sustaining Ring", source = "Knowledge in the Deeps", slot = "Finger", type = "Ring", zone = "Blackfathom Deeps", reqLevel = 18, questID = 971, side = "Alliance" },
     [17694] = { name = "Band of the Fist", source = "Allegiance to the Old Gods", slot = "Finger", type = "Ring", zone = "Blackfathom Deeps", reqLevel = 17, questID = 6565, side = "Horde", choice = 6565 },
     [17695] = { name = "Chestnut Mantle", source = "Allegiance to the Old Gods", slot = "Shoulder", type = "Cloth Armor", zone = "Blackfathom Deeps", reqLevel = 17, questID = 6565, side = "Horde", choice = 6565 },
     [7001] = { name = "Gravestone Scepter", source = "Blackfathom Villainy", slot = "Ranged", type = "Wand", zone = "Blackfathom Deeps", reqLevel = 18, questID = 1200 },
@@ -275,13 +289,20 @@ SGJ.QuestDB["Blackfathom Deeps"] = {
     [7003] = { name = "Beetle Clasps", source = "Researching the Corruption", slot = "Wrist", type = "Mail Armor", zone = "Blackfathom Deeps", reqLevel = 18, questID = 1275, side = "Alliance", choice = 1275 },
     [7004] = { name = "Prelacy Cape", source = "Researching the Corruption", slot = "Back", type = "Cloak", zone = "Blackfathom Deeps", reqLevel = 18, questID = 1275, side = "Alliance", choice = 1275 },
     [270021] = { name = "Staghide Armguards", source = "Researching the Corruption", slot = "Wrist", type = "Leather Armor", zone = "Blackfathom Deeps", reqLevel = 18, questID = 1275, side = "Alliance", choice = 1275 },
-    [6998] = { name = "Nimbus Boots", source = "Twilight Falls", slot = "Feet", type = "Cloth Armor", zone = "Blackfathom Deeps", reqLevel = 20, questID = 1199, side = "Alliance" },
-    [7000] = { name = "Heartwood Girdle", source = "Twilight Falls", slot = "Waist", type = "Leather Armor", zone = "Blackfathom Deeps", reqLevel = 20, questID = 1199, side = "Alliance" },
-    [270025] = { name = "Silvered Gauntlets", source = "Twilight Falls", slot = "Hands", type = "Mail Armor", zone = "Blackfathom Deeps", reqLevel = 20, questID = 1199, side = "Alliance" },
+    [6998] = { name = "Nimbus Boots", source = "Twilight Falls", slot = "Feet", type = "Cloth Armor", zone = "Blackfathom Deeps", reqLevel = 20, questID = 1199, side = "Alliance", choice = 1199 },
+    [7000] = { name = "Heartwood Girdle", source = "Twilight Falls", slot = "Waist", type = "Leather Armor", zone = "Blackfathom Deeps", reqLevel = 20, questID = 1199, side = "Alliance", choice = 1199 },
+    [270025] = { name = "Silvered Gauntlets", source = "Twilight Falls", slot = "Hands", type = "Mail Armor", zone = "Blackfathom Deeps", reqLevel = 20, questID = 1199, side = "Alliance", choice = 1199 },
 }
 
 SGJ.QuestDB["Blackmaw Hold"] = {
-    [260215] = { name = "Wild Malleus", source = "Claws That Rend, Tusks that Gore", slot = "Two-Hand", type = "Two-Handed Mace", zone = "Blackmaw Hold", reqLevel = 45, questID = 92069 },
+    [260213] = { name = "Great Bear Claw", source = "Claws That Rend, Tusks that Gore", slot = "One-Hand", type = "Fist Weapon", zone = "Blackmaw Hold", reqLevel = 45, questID = 92069, choice = 92069 },
+    [260214] = { name = "Staff of Wild Beasts", source = "Claws That Rend, Tusks that Gore", slot = "Two-Hand", type = "Staff", zone = "Blackmaw Hold", reqLevel = 45, questID = 92069, choice = 92069 },
+    [260215] = { name = "Wild Malleus", source = "Claws That Rend, Tusks that Gore", slot = "Two-Hand", type = "Two-Handed Mace", zone = "Blackmaw Hold", reqLevel = 45, questID = 92069, choice = 92069 },
+    [279893] = { name = "Nama's Cherished Necklace", source = "A Lost Memento", slot = "Neck", type = "Amulet", zone = "Blackmaw Hold", reqLevel = 47, questID = 92070 },
+    [260216] = { name = "Ouroboros Ring", source = "Blackmaw Reclamation", slot = "Finger", type = "Ring", zone = "Blackmaw Hold", reqLevel = 47, questID = 92065, choice = 92065 },
+    [260217] = { name = "Eagle's Head Signet", source = "Blackmaw Reclamation", slot = "Finger", type = "Ring", zone = "Blackmaw Hold", reqLevel = 47, questID = 92065, choice = 92065 },
+    [260218] = { name = "Malefactor's End", source = "Blackmaw Reclamation", slot = "Finger", type = "Ring", zone = "Blackmaw Hold", reqLevel = 47, questID = 92065, choice = 92065 },
+    [260219] = { name = "Engraved Band", source = "Blackmaw Reclamation", slot = "Finger", type = "Ring", zone = "Blackmaw Hold", reqLevel = 47, questID = 92065, choice = 92065 },
     [279891] = { name = "Guidance of Ursoc", source = "The Twin Bears", slot = "Back", type = "Cloak", zone = "Blackmaw Hold", reqLevel = 47, questID = 92066, choice = 92066 },
     [279892] = { name = "Wisdom of Ursol", source = "The Twin Bears", slot = "Back", type = "Cloak", zone = "Blackmaw Hold", reqLevel = 47, questID = 92066, choice = 92066 },
 }
@@ -290,6 +311,7 @@ SGJ.QuestDB["Blackrock Depths"] = {
     [12018] = { name = "Conservator Helm", source = "Abandoned Hope", slot = "Head", type = "Mail Armor", zone = "Blackrock Depths", reqLevel = 48, questID = 4242, side = "Alliance", choice = 4242 },
     [12021] = { name = "Shieldplate Sabatons", source = "Abandoned Hope", slot = "Feet", type = "Plate Armor", zone = "Blackrock Depths", reqLevel = 48, questID = 4242, side = "Alliance", choice = 4242 },
     [12041] = { name = "Windshear Leggings", source = "Abandoned Hope", slot = "Legs", type = "Leather Armor", zone = "Blackrock Depths", reqLevel = 48, questID = 4242, side = "Alliance", choice = 4242 },
+    [270118] = { name = "Cindercloth Gown", source = "Abandoned Hope", slot = "Chest", type = "Cloth Armor", zone = "Blackrock Depths", reqLevel = 48, questID = 4242, side = "Alliance", choice = 4242 },
     [12112] = { name = "Crypt Demon Bracers", source = "Disharmony of Fire", slot = "Wrist", type = "Mail Armor", zone = "Blackrock Depths", reqLevel = 48, questID = 3907 },
     [12113] = { name = "Sunborne Cape", source = "Disharmony of Fire", slot = "Back", type = "Cloak", zone = "Blackrock Depths", reqLevel = 48, questID = 3907 },
     [12114] = { name = "Nightfall Gloves", source = "Disharmony of Fire", slot = "Hands", type = "Leather Armor", zone = "Blackrock Depths", reqLevel = 48, questID = 3907 },
@@ -302,6 +324,7 @@ SGJ.QuestDB["Blackrock Depths"] = {
     [12545] = { name = "Eye of Orgrimmar", source = "The Princess Saved?", slot = "Finger", type = "Ring", zone = "Blackrock Depths", reqLevel = 48, questID = 4004, choice = 4004 },
     [11964] = { name = "Swiftstrike Cudgel", source = "Hurley Blackbreath", slot = "Main Hand", type = "One-Handed Mace", zone = "Blackrock Depths", reqLevel = 50, questID = 4126 },
     [12000] = { name = "Limb Cleaver", source = "Hurley Blackbreath", slot = "Two-Hand", type = "Two-Handed Axe", zone = "Blackrock Depths", reqLevel = 50, questID = 4126 },
+    [270123] = { name = "Ragnar's Favorite Hat", source = "Hurley Blackbreath", slot = "Head", type = "Leather Armor", zone = "Blackrock Depths", reqLevel = 50, questID = 4126 },
     [12061] = { name = "Blade of Reckoning", source = "Jail Break!", slot = "One-Hand", type = "One-Handed Sword", zone = "Blackrock Depths", reqLevel = 50, questID = 4322, side = "Alliance", choice = 4322 },
     [12062] = { name = "Skilled Fighting Blade", source = "Jail Break!", slot = "One-Hand", type = "Dagger", zone = "Blackrock Depths", reqLevel = 50, questID = 4322, side = "Alliance", choice = 4322 },
     [12065] = { name = "Ward of the Elements", source = "Jail Break!", slot = "Trinket", type = "Trinket", zone = "Blackrock Depths", reqLevel = 50, questID = 4322, side = "Alliance" },
@@ -314,7 +337,8 @@ SGJ.QuestDB["Blackrock Depths"] = {
     [12066] = { name = "Shaleskin Cape", source = "A Taste of Flame", slot = "Back", type = "Cloak", zone = "Blackrock Depths", reqLevel = 52, questID = 4024, choice = 4024 },
     [12082] = { name = "Wyrmhide Spaulders", source = "A Taste of Flame", slot = "Shoulder", type = "Leather Armor", zone = "Blackrock Depths", reqLevel = 52, questID = 4024, choice = 4024 },
     [12083] = { name = "Valconian Sash", source = "A Taste of Flame", slot = "Waist", type = "Cloth Armor", zone = "Blackrock Depths", reqLevel = 52, questID = 4024, choice = 4024 },
-    [12059] = { name = "Conqueror's Medallion", source = "Operation: Death to Angerforge", slot = "Neck", type = "Amulet", zone = "Blackrock Depths", reqLevel = 52, questID = 4132, side = "Horde" },
+    [12059] = { name = "Conqueror's Medallion", source = "Operation: Death to Angerforge", slot = "Neck", type = "Amulet", zone = "Blackrock Depths", reqLevel = 52, questID = 4132, side = "Horde", choice = 4132 },
+    [270126] = { name = "Conqueror's Pendant", source = "Operation: Death to Angerforge", slot = "Neck", type = "Amulet", zone = "Blackrock Depths", reqLevel = 52, questID = 4132, side = "Horde", choice = 4132 },
     [12108] = { name = "Basaltscale Armor", source = "The Rise of the Machines", slot = "Chest", type = "Mail Armor", zone = "Blackrock Depths", reqLevel = 52, questID = 4063, side = "Horde", choice = 4063 },
     [12109] = { name = "Azure Moon Amice", source = "The Rise of the Machines", slot = "Shoulder", type = "Cloth Armor", zone = "Blackrock Depths", reqLevel = 52, questID = 4063, side = "Horde", choice = 4063 },
     [12110] = { name = "Raincaster Drape", source = "The Rise of the Machines", slot = "Back", type = "Cloak", zone = "Blackrock Depths", reqLevel = 52, questID = 4063, side = "Horde", choice = 4063 },
@@ -332,6 +356,7 @@ SGJ.QuestDB["Blackrock Spire"] = {
     [13959] = { name = "Omokk's Girth Restrainer", source = "Maxwell's Mission", slot = "Waist", type = "Plate Armor", zone = "Blackrock Spire", reqLevel = 55, questID = 5081 },
     [13961] = { name = "Halycon's Muzzle", source = "Maxwell's Mission", slot = "Shoulder", type = "Leather Armor", zone = "Blackrock Spire", reqLevel = 55, questID = 5081 },
     [13962] = { name = "Vosh'gajin's Strand", source = "Maxwell's Mission", slot = "Waist", type = "Leather Armor", zone = "Blackrock Spire", reqLevel = 55, questID = 5081 },
+    [13963] = { name = "Voone's Vice Grips", source = "Maxwell's Mission", slot = "Hands", type = "Mail Armor", zone = "Blackrock Spire", reqLevel = 55, questID = 5081 },
     [15873] = { name = "Ragged John's Neverending Cup", source = "Mother's Milk", slot = "Trinket", type = "Trinket", zone = "Blackrock Spire", reqLevel = 55, questID = 4866 },
     [15824] = { name = "Astoria Robes", source = "Put Her Down", slot = "Chest", type = "Cloth Armor", zone = "Blackrock Spire", reqLevel = 55, questID = 4701 },
     [15825] = { name = "Traphook Jerkin", source = "Put Her Down", slot = "Chest", type = "Leather Armor", zone = "Blackrock Spire", reqLevel = 55, questID = 4701 },
@@ -428,8 +453,8 @@ SGJ.DungeonDB["Darkshore Quests"] = {
     [7738] = { name = "Evergreen Gloves", source = "Tharnariun's Hope", slot = "Hands", type = "Cloth Armor", zone = "Darkshore Quests", reqLevel = 10, questID = 2139, side = "Alliance", choice = 2139 },
     [7739] = { name = "Timberland Cape", source = "Tharnariun's Hope", slot = "Back", type = "Cloak", zone = "Darkshore Quests", reqLevel = 10, questID = 2139, side = "Alliance", choice = 2139 },
     [12225] = { name = "Blump Family Fishing Pole", source = "The Family and the Fishing Pole", slot = "Two-Hand", type = "Fishing Pole", zone = "Darkshore Quests", reqLevel = 10, questID = 1141, side = "Alliance" },
-    [281289] = { name = "Swordfeather Cloak", source = "WANTED: Jai'vhanel", slot = "Back", type = "Cloak", zone = "Darkshore Quests", reqLevel = 10, questID = 98025, side = "Alliance" },
-    [287062] = { name = "Darnassian Knife", source = "WANTED: Jai'vhanel", slot = "Thrown", type = "Thrown", zone = "Darkshore Quests", reqLevel = 10, questID = 98025, side = "Alliance" },
+    [281289] = { name = "Swordfeather Cloak", source = "WANTED: Jai'vhanel", slot = "Back", type = "Cloak", zone = "Darkshore Quests", reqLevel = 10, questID = 98025, side = "Alliance", choice = 98025 },
+    [287062] = { name = "Darnassian Knife", source = "WANTED: Jai'vhanel", slot = "Thrown", type = "Thrown", zone = "Darkshore Quests", reqLevel = 10, questID = 98025, side = "Alliance", choice = 98025 },
     [5611] = { name = "Tear of Grief", source = "For Love Eternal", slot = "Held In Off-hand", type = "Held In Off-hand", zone = "Darkshore Quests", reqLevel = 11, questID = 963, side = "Alliance" },
     [15398] = { name = "Sandcomber Boots", source = "Washed Ashore", slot = "Feet", type = "Cloth Armor", zone = "Darkshore Quests", reqLevel = 11, questID = 4681, side = "Alliance", choice = 4681 },
     [15399] = { name = "Dryweed Belt", source = "Washed Ashore", slot = "Waist", type = "Leather Armor", zone = "Darkshore Quests", reqLevel = 11, questID = 4681, side = "Alliance", choice = 4681 },
@@ -498,10 +523,10 @@ SGJ.QuestDB["Deadmines"] = {
     [270016] = { name = "Dreamer's Leggings", source = "Underground Assault", slot = "Legs", type = "Leather Armor", zone = "Deadmines", reqLevel = 15, questID = 2040, side = "Alliance", choice = 2040 },
 }
 
-SGJ.ZoneMeta["Desolace Quests"] = { name = "Desolace Quests", min = 25, world = true }
+SGJ.ZoneMeta["Desolace Quests"] = { name = "Desolace Quests", min = 26, world = true }
 SGJ.DungeonDB["Desolace Quests"] = {
-    [6746] = { name = "Basalt Buckler", source = "The Corrupter", slot = "Shield", type = "Shield", zone = "Desolace Quests", reqLevel = 25, questID = 1488, side = "Horde", choice = 1488 },
-    [6747] = { name = "Enforcer Pauldrons", source = "The Corrupter", slot = "Shoulder", type = "Mail Armor", zone = "Desolace Quests", reqLevel = 25, questID = 1488, side = "Horde", choice = 1488 },
+    [6746] = { name = "Basalt Buckler", source = "The Corrupter", slot = "Shield", type = "Shield", zone = "Desolace Quests", reqLevel = 26, questID = 1488, side = "Horde", choice = 1488 },
+    [6747] = { name = "Enforcer Pauldrons", source = "The Corrupter", slot = "Shoulder", type = "Mail Armor", zone = "Desolace Quests", reqLevel = 26, questID = 1488, side = "Horde", choice = 1488 },
     [277514] = { name = "Aka'rai's Tattered Vestments", source = "Hate the Hatefury", slot = "Chest", type = "Cloth Armor", zone = "Desolace Quests", reqLevel = 28, questID = 97265, side = "Horde", choice = 97265 },
     [277515] = { name = "Dagger of Deals", source = "Hate the Hatefury", slot = "One-Hand", type = "Dagger", zone = "Desolace Quests", reqLevel = 28, questID = 97265, side = "Horde", choice = 97265 },
     [15689] = { name = "Trader's Ring", source = "Bodyguard for Hire", slot = "Finger", type = "Ring", zone = "Desolace Quests", reqLevel = 30, questID = 5821 },
@@ -539,11 +564,11 @@ SGJ.DungeonDB["Desolace Quests"] = {
     [6774] = { name = "Traitor's Finger", source = "Khan Hratha", slot = "Held In Off-hand", type = "Held In Off-hand", zone = "Desolace Quests", reqLevel = 35, questID = 1380 },
     [6788] = { name = "Kolkar Hunter's Belt", source = "Khan Hratha", slot = "Waist", type = "Leather Armor", zone = "Desolace Quests", reqLevel = 35, questID = 1381 },
     [6789] = { name = "Ceremonial Centaur Blanket", source = "Khan Hratha", slot = "Back", type = "Cloak", zone = "Desolace Quests", reqLevel = 35, questID = 1381, choice = 1381 },
-    [271800] = { name = "Scavenged Magram Armament", source = "Khan Jehn", slot = "Two-Hand", type = "Polearm", zone = "Desolace Quests", reqLevel = 35, questID = 93196, choice = 93196 },
+    [271800] = { name = "Scavenged Magram Armament", source = "Khan Jehn", slot = "Two-Hand", type = "Polearm", zone = "Desolace Quests", reqLevel = 35, questID = 93196, side = "Horde", choice = 93196 },
     [271801] = { name = "Abandoned Ferocity", source = "Khan Jehn", slot = "Two-Hand", type = "Two-Handed Axe", zone = "Desolace Quests", reqLevel = 35, questID = 93128, choice = 93128 },
     [271802] = { name = "Bludgeon of Betrayed Virtues", source = "Khan Jehn", slot = "One-Hand", type = "One-Handed Mace", zone = "Desolace Quests", reqLevel = 35, questID = 93128, choice = 93128 },
-    [271803] = { name = "Greatstaff of the Necrokhans", source = "Khan Jehn", slot = "Two-Hand", type = "Staff", zone = "Desolace Quests", reqLevel = 35, questID = 93196, choice = 93196 },
-    [271804] = { name = "Soulsplatter Mace", source = "Khan Jehn", slot = "Main Hand", type = "One-Handed Mace", zone = "Desolace Quests", reqLevel = 35, questID = 93196, choice = 93196 },
+    [271803] = { name = "Greatstaff of the Necrokhans", source = "Khan Jehn", slot = "Two-Hand", type = "Staff", zone = "Desolace Quests", reqLevel = 35, questID = 93196, side = "Horde", choice = 93196 },
+    [271804] = { name = "Soulsplatter Mace", source = "Khan Jehn", slot = "Main Hand", type = "One-Handed Mace", zone = "Desolace Quests", reqLevel = 35, questID = 93196, side = "Horde", choice = 93196 },
     [271805] = { name = "Thrice-Damned Effigy", source = "Khan Jehn", slot = "Held In Off-hand", type = "Held In Off-hand", zone = "Desolace Quests", reqLevel = 35, questID = 93128, choice = 93128 },
     [271794] = { name = "Centaur Spear", source = "Test Your Theory", slot = "Two-Hand", type = "Polearm", zone = "Desolace Quests", reqLevel = 35, questID = 93045, choice = 93045 },
     [271795] = { name = "Wanderer's Broadsword", source = "Test Your Theory", slot = "Two-Hand", type = "Two-Handed Sword", zone = "Desolace Quests", reqLevel = 35, questID = 93045, choice = 93045 },
@@ -561,6 +586,7 @@ SGJ.QuestDB["Dire Maul"] = {
     [270125] = { name = "Satyrhide Armbands", source = "Lethtendris's Web", slot = "Wrist", type = "Mail Armor", zone = "Dire Maul", reqLevel = 54, questID = 7489, side = "Horde", choice = 7489 },
     [18410] = { name = "Sprinter's Sword", source = "Pusillin and the Elder Azj'Tordin", slot = "Two-Hand", type = "Two-Handed Sword", zone = "Dire Maul", reqLevel = 54, questID = 7441, choice = 7441 },
     [18411] = { name = "Spry Boots", source = "Pusillin and the Elder Azj'Tordin", slot = "Feet", type = "Leather Armor", zone = "Dire Maul", reqLevel = 54, questID = 7441, choice = 7441 },
+    [270127] = { name = "Incanter's Pantaloons", source = "Pusillin and the Elder Azj'Tordin", slot = "Legs", type = "Cloth Armor", zone = "Dire Maul", reqLevel = 54, questID = 7441, choice = 7441 },
     [18468] = { name = "Royal Seal of Eldre'Thalas", source = "The Arcanist's Cookbook", slot = "Trinket", type = "Trinket", zone = "Dire Maul", reqLevel = 54, questID = 7500 },
     [18470] = { name = "Royal Seal of Eldre'Thalas", source = "The Emerald Dream...", slot = "Trinket", type = "Trinket", zone = "Dire Maul", reqLevel = 54, questID = 7506 },
     [18473] = { name = "Royal Seal of Eldre'Thalas", source = "The Greatest Race of Hunters", slot = "Trinket", type = "Trinket", zone = "Dire Maul", reqLevel = 54, questID = 7503 },
@@ -658,12 +684,12 @@ SGJ.DungeonDB["Durotar Quests"] = {
     [4931] = { name = "Hickory Shortbow", source = "Securing the Lines", slot = "Ranged", type = "Bow", zone = "Durotar Quests", reqLevel = 7, questID = 835, side = "Horde", choice = 835 },
     [4932] = { name = "Harpy Wing Clipper", source = "Securing the Lines", slot = "Main Hand", type = "One-Handed Sword", zone = "Durotar Quests", reqLevel = 7, questID = 835, side = "Horde", choice = 835 },
     [4938] = { name = "Blemished Wooden Staff", source = "Securing the Lines", slot = "Two-Hand", type = "Staff", zone = "Durotar Quests", reqLevel = 7, questID = 835, side = "Horde", choice = 835 },
-    [281274] = { name = "Makeshift Stormcaller", source = "Stormy Potential", slot = "Two-Hand", type = "Staff", zone = "Durotar Quests", reqLevel = 7, questID = 97282, side = "Horde" },
-    [287060] = { name = "Rezlak's Spare Knife", source = "Stormy Potential", slot = "Thrown", type = "Thrown", zone = "Durotar Quests", reqLevel = 7, questID = 97282, side = "Horde" },
+    [281274] = { name = "Makeshift Stormcaller", source = "Stormy Potential", slot = "Two-Hand", type = "Staff", zone = "Durotar Quests", reqLevel = 6, questID = 97282, side = "Horde", choice = 97282 },
+    [287060] = { name = "Rezlak's Spare Knife", source = "Stormy Potential", slot = "Thrown", type = "Thrown", zone = "Durotar Quests", reqLevel = 6, questID = 97282, side = "Horde", choice = 97282 },
     [4944] = { name = "Handsewn Cloak", source = "Lost But Not Forgotten", slot = "Back", type = "Cloak", zone = "Durotar Quests", reqLevel = 8, questID = 816, side = "Horde" },
     [5420] = { name = "Banshee Armor", source = "The Demon Seed", slot = "Chest", type = "Cloth Armor", zone = "Durotar Quests", reqLevel = 9, questID = 924, side = "Horde" },
-    [286730] = { name = "Pristine Orcish Dagger", source = "Threat from Below", slot = "One-Hand", type = "Dagger", zone = "Durotar Quests", reqLevel = 10, questID = 99052, side = "Horde", choice = 99052 },
-    [286731] = { name = "Aggor's Refitted Belt", source = "Threat from Below", slot = "Waist", type = "Mail Armor", zone = "Durotar Quests", reqLevel = 10, questID = 99052, side = "Horde", choice = 99052 },
+    [286730] = { name = "Pristine Orcish Dagger", source = "Threat from Below", slot = "One-Hand", type = "Dagger", zone = "Durotar Quests", reqLevel = 8, questID = 99052, side = "Horde", choice = 99052 },
+    [286731] = { name = "Aggor's Refitted Belt", source = "Threat from Below", slot = "Waist", type = "Mail Armor", zone = "Durotar Quests", reqLevel = 8, questID = 99052, side = "Horde", choice = 99052 },
 }
 
 SGJ.ZoneMeta["Duskwood Quests"] = { name = "Duskwood Quests", min = 17, world = true }
@@ -760,6 +786,7 @@ SGJ.DungeonDB["Elwynn Forest Quests"] = {
     [248006] = { name = "Militia Sword", source = "Rare Books", slot = "Main Hand", type = "One-Handed Sword", zone = "Elwynn Forest Quests", reqLevel = 1, questID = 91777, side = "Alliance", choice = 91777 },
     [248007] = { name = "Militia Shortblade", source = "Rare Books", slot = "One-Hand", type = "Dagger", zone = "Elwynn Forest Quests", reqLevel = 1, questID = 91777, side = "Alliance", choice = 91777 },
     [248008] = { name = "Apprentice's Spellstaff", source = "Rare Books", slot = "Two-Hand", type = "Staff", zone = "Elwynn Forest Quests", reqLevel = 1, questID = 91777, side = "Alliance", choice = 91777 },
+    [276685] = { name = "Militia Bow", source = "Rare Books", slot = "Ranged", type = "Bow", zone = "Elwynn Forest Quests", reqLevel = 1, questID = 91777, side = "Alliance", choice = 91777 },
     [6078] = { name = "Pikeman Shield", source = "Report to Goldshire", slot = "Shield", type = "Shield", zone = "Elwynn Forest Quests", reqLevel = 1, questID = 54, side = "Alliance" },
     [2186] = { name = "Outfitter Belt", source = "Skirmish at Echo Ridge", slot = "Waist", type = "Leather Armor", zone = "Elwynn Forest Quests", reqLevel = 1, questID = 21, side = "Alliance", choice = 21 },
     [2691] = { name = "Outfitter Boots", source = "Skirmish at Echo Ridge", slot = "Feet", type = "Mail Armor", zone = "Elwynn Forest Quests", reqLevel = 1, questID = 21, side = "Alliance", choice = 21 },
@@ -787,7 +814,7 @@ SGJ.DungeonDB["Elwynn Forest Quests"] = {
     [11191] = { name = "Farmer's Boots", source = "Princess Must Die!", slot = "Feet", type = "Cloth Armor", zone = "Elwynn Forest Quests", reqLevel = 6, questID = 88, side = "Alliance", choice = 88 },
     [2238] = { name = "Urchin's Pants", source = "Riverpaw Gnoll Bounty", slot = "Legs", type = "Cloth Armor", zone = "Elwynn Forest Quests", reqLevel = 6, questID = 11, side = "Alliance", choice = 11 },
     [2249] = { name = "Militia Buckler", source = "Riverpaw Gnoll Bounty", slot = "Shield", type = "Shield", zone = "Elwynn Forest Quests", reqLevel = 6, questID = 11, side = "Alliance", choice = 11 },
-    [287059] = { name = "Footman's Pocketknife", source = "Riverpaw Gnoll Bounty", slot = "Thrown", type = "Thrown", zone = "Elwynn Forest Quests", reqLevel = 6, questID = 11, side = "Alliance" },
+    [287059] = { name = "Footman's Pocketknife", source = "Riverpaw Gnoll Bounty", slot = "Thrown", type = "Thrown", zone = "Elwynn Forest Quests", reqLevel = 6, questID = 11, side = "Alliance", choice = 11 },
     [1008] = { name = "Well-used Sword", source = "Bounty on Murlocs", slot = "Main Hand", type = "One-Handed Sword", zone = "Elwynn Forest Quests", reqLevel = 7, questID = 46, side = "Alliance", choice = 46 },
     [1158] = { name = "Solid Metal Club", source = "Bounty on Murlocs", slot = "Main Hand", type = "One-Handed Mace", zone = "Elwynn Forest Quests", reqLevel = 7, questID = 46, side = "Alliance", choice = 46 },
     [4840] = { name = "Long Bayonet", source = "Bounty on Murlocs", slot = "One-Hand", type = "Dagger", zone = "Elwynn Forest Quests", reqLevel = 7, questID = 46, side = "Alliance", choice = 46 },
@@ -884,13 +911,14 @@ SGJ.DungeonDB["Feralas Quests"] = {
     [270104] = { name = "Stonewalker's Slippers", source = "Dark Heart", slot = "Feet", type = "Leather Armor", zone = "Feralas Quests", reqLevel = 45, questID = 3062, side = "Horde", choice = 3062 },
     [270105] = { name = "Protector's Armguards", source = "Dark Heart", slot = "Wrist", type = "Plate Armor", zone = "Feralas Quests", reqLevel = 45, questID = 3062, side = "Horde", choice = 3062 },
     [19039] = { name = "Zorbin's Water Resistant Hat", source = "Fuel for the Zapping", slot = "Head", type = "Leather Armor", zone = "Feralas Quests", reqLevel = 45, questID = 7721 },
-    [281275] = { name = "Mantle of Scaleslaying", source = "Mirrorscale", slot = "Shoulder", type = "Cloth Armor", zone = "Feralas Quests", reqLevel = 45, questID = 97378, choice = 97378 },
-    [281276] = { name = "Pauldrons of Scaleslaying", source = "Mirrorscale", slot = "Shoulder", type = "Leather Armor", zone = "Feralas Quests", reqLevel = 45, questID = 97378, choice = 97378 },
-    [281277] = { name = "Shoulders of Scaleslaying", source = "Mirrorscale", slot = "Shoulder", type = "Mail Armor", zone = "Feralas Quests", reqLevel = 45, questID = 97378, choice = 97378 },
-    [281278] = { name = "Shoulderplates of Scaleslaying", source = "Mirrorscale", slot = "Shoulder", type = "Plate Armor", zone = "Feralas Quests", reqLevel = 45, questID = 97378, choice = 97378 },
+    [281275] = { name = "Mantle of Scaleslaying", source = "Mirrorscale", slot = "Shoulder", type = "Cloth Armor", zone = "Feralas Quests", reqLevel = 45, questID = 97378, side = "Horde", choice = 97378 },
+    [281276] = { name = "Pauldrons of Scaleslaying", source = "Mirrorscale", slot = "Shoulder", type = "Leather Armor", zone = "Feralas Quests", reqLevel = 45, questID = 97378, side = "Horde", choice = 97378 },
+    [281277] = { name = "Shoulders of Scaleslaying", source = "Mirrorscale", slot = "Shoulder", type = "Mail Armor", zone = "Feralas Quests", reqLevel = 45, questID = 97378, side = "Horde", choice = 97378 },
+    [281278] = { name = "Shoulderplates of Scaleslaying", source = "Mirrorscale", slot = "Shoulder", type = "Plate Armor", zone = "Feralas Quests", reqLevel = 45, questID = 97378, side = "Horde", choice = 97378 },
     [19040] = { name = "Zorbin's Mega-Slicer", source = "Zapped Giants", slot = "One-Hand", type = "One-Handed Sword", zone = "Feralas Quests", reqLevel = 45, questID = 7003 },
     [11888] = { name = "Quintis' Research Gloves", source = "The Mystery of Morrowgrain", slot = "Hands", type = "Cloth Armor", zone = "Feralas Quests", reqLevel = 47, questID = 3791, side = "Alliance", choice = 3791 },
     [11889] = { name = "Bark Iron Pauldrons", source = "The Mystery of Morrowgrain", slot = "Shoulder", type = "Plate Armor", zone = "Feralas Quests", reqLevel = 47, questID = 3791, side = "Alliance", choice = 3791 },
+    [277559] = { name = "Shen'dralar Relic", source = "Maul or Nothing!", slot = "Trinket", type = "Trinket", zone = "Feralas Quests", reqLevel = 55, questID = 97271, side = "Horde" },
 }
 
 SGJ.ZoneMeta["Fishing Quests"] = { name = "Fishing Quests", min = 1, world = true }
@@ -949,6 +977,7 @@ SGJ.DungeonDB["Hillsbrad Foothills Quests"] = {
     [2230] = { name = "Gloves of Brawn", source = "Elixir of Pain", slot = "Hands", type = "Mail Armor", zone = "Hillsbrad Foothills Quests", reqLevel = 21, questID = 501, side = "Horde", choice = 501 },
     [3741] = { name = "Stomping Boots", source = "Elixir of Pain", slot = "Feet", type = "Leather Armor", zone = "Hillsbrad Foothills Quests", reqLevel = 21, questID = 501, side = "Horde", choice = 501 },
     [6482] = { name = "Firewalker Boots", source = "Elixir of Pain", slot = "Feet", type = "Cloth Armor", zone = "Hillsbrad Foothills Quests", reqLevel = 21, questID = 501, side = "Horde", choice = 501 },
+    [276724] = { name = "Trophy Belt", source = "Elixir of Pain", slot = "Waist", type = "Mail Armor", zone = "Hillsbrad Foothills Quests", reqLevel = 21, questID = 501, side = "Horde", choice = 501 },
     [279388] = { name = "Brewer's Bracers", source = "Brewer's Trade", slot = "Wrist", type = "Mail Armor", zone = "Hillsbrad Foothills Quests", reqLevel = 23, questID = 98071, side = "Alliance" },
     [3747] = { name = "Meditative Sash", source = "Elixir of Agony", slot = "Waist", type = "Leather Armor", zone = "Hillsbrad Foothills Quests", reqLevel = 24, questID = 515, side = "Horde", choice = 515 },
     [3749] = { name = "High Apothecary Cloak", source = "Elixir of Agony", slot = "Back", type = "Cloak", zone = "Hillsbrad Foothills Quests", reqLevel = 24, questID = 515, side = "Horde", choice = 515 },
@@ -974,6 +1003,31 @@ SGJ.DungeonDB["Hunter Quests"] = {
     [19991] = { name = "Devilsaur Eye", source = "The Green Drake", slot = "Trinket", type = "Trinket", zone = "Hunter Quests", reqLevel = 50, questID = 8232, class = "HUNTER", choice = 8232 },
     [19992] = { name = "Devilsaur Tooth", source = "The Green Drake", slot = "Trinket", type = "Trinket", zone = "Hunter Quests", reqLevel = 50, questID = 8232, class = "HUNTER", choice = 8232 },
     [20083] = { name = "Hunting Spear", source = "The Green Drake", slot = "Two-Hand", type = "Polearm", zone = "Hunter Quests", reqLevel = 50, questID = 8232, class = "HUNTER", choice = 8232 },
+}
+
+SGJ.ZoneMeta["Hyjal Summit Quests"] = { name = "Hyjal Summit Quests", min = 60, dungeon = true }
+SGJ.DungeonDB["Hyjal Summit Quests"] = {
+    [280455] = { name = "Manaflare Crown", source = "The Eyes of the Spire", slot = "Head", type = "Cloth Armor", zone = "Hyjal Summit Quests", reqLevel = 60, questID = 98970, class = "MAGE", choice = 98970 },
+    [280877] = { name = "Grimstitch Mask", source = "The Eyes of the Spire", slot = "Head", type = "Leather Armor", zone = "Hyjal Summit Quests", reqLevel = 60, questID = 98974, class = "ROGUE", choice = 98974 },
+    [280887] = { name = "Demonheart Skullcap", source = "The Eyes of the Spire", slot = "Head", type = "Cloth Armor", zone = "Hyjal Summit Quests", reqLevel = 60, questID = 98969, class = "WARLOCK", choice = 98969 },
+    [280898] = { name = "Wildstalker's Helm", source = "The Eyes of the Spire", slot = "Head", type = "Mail Armor", zone = "Hyjal Summit Quests", reqLevel = 60, questID = 98970, class = "HUNTER", choice = 98970 },
+    [280904] = { name = "Helm of Glory", source = "The Eyes of the Spire", slot = "Head", type = "Plate Armor", zone = "Hyjal Summit Quests", reqLevel = 60, questID = 98969, class = "WARRIOR", choice = 98969 },
+    [280910] = { name = "Greathelm of Glory", source = "The Eyes of the Spire", slot = "Head", type = "Plate Armor", zone = "Hyjal Summit Quests", reqLevel = 60, questID = 98969, class = "WARRIOR", choice = 98969 },
+    [280918] = { name = "Halo of Conviction", source = "The Eyes of the Spire", slot = "Head", type = "Cloth Armor", zone = "Hyjal Summit Quests", reqLevel = 60, questID = 98974, class = "PRIEST", choice = 98974 },
+    [280924] = { name = "Crown of Conviction", source = "The Eyes of the Spire", slot = "Head", type = "Cloth Armor", zone = "Hyjal Summit Quests", reqLevel = 60, questID = 98974, class = "PRIEST", choice = 98974 },
+    [280930] = { name = "Justice Crown", source = "The Eyes of the Spire", slot = "Head", type = "Plate Armor", zone = "Hyjal Summit Quests", reqLevel = 60, questID = 98974, class = "PALADIN", choice = 98974 },
+    [280936] = { name = "Justice Headpiece", source = "The Eyes of the Spire", slot = "Head", type = "Plate Armor", zone = "Hyjal Summit Quests", reqLevel = 60, questID = 98974, class = "PALADIN", choice = 98974 },
+    [280937] = { name = "Justice Greathelm", source = "The Eyes of the Spire", slot = "Head", type = "Plate Armor", zone = "Hyjal Summit Quests", reqLevel = 60, questID = 98974, class = "PALADIN", choice = 98974 },
+    [280951] = { name = "Spiritcaller Helmet", source = "The Eyes of the Spire", slot = "Head", type = "Mail Armor", zone = "Hyjal Summit Quests", reqLevel = 60, questID = 98969, class = "SHAMAN", choice = 98969 },
+    [280957] = { name = "Spiritcaller Crown", source = "The Eyes of the Spire", slot = "Head", type = "Mail Armor", zone = "Hyjal Summit Quests", reqLevel = 60, questID = 98969, class = "SHAMAN", choice = 98969 },
+    [280963] = { name = "Spiritcaller Headdress", source = "The Eyes of the Spire", slot = "Head", type = "Mail Armor", zone = "Hyjal Summit Quests", reqLevel = 60, questID = 98969, class = "SHAMAN", choice = 98969 },
+    [280977] = { name = "Grovekeeper Cover", source = "The Eyes of the Spire", slot = "Head", type = "Leather Armor", zone = "Hyjal Summit Quests", reqLevel = 60, questID = 98970, class = "DRUID", choice = 98970 },
+    [280986] = { name = "Grovekeeper Headdress", source = "The Eyes of the Spire", slot = "Head", type = "Leather Armor", zone = "Hyjal Summit Quests", reqLevel = 60, questID = 98970, class = "DRUID", choice = 98970 },
+    [280992] = { name = "Grovekeeper Antlers", source = "The Eyes of the Spire", slot = "Head", type = "Leather Armor", zone = "Hyjal Summit Quests", reqLevel = 60, questID = 98970, class = "DRUID", choice = 98970 },
+    [280998] = { name = "Grovekeeper Cowl", source = "The Eyes of the Spire", slot = "Head", type = "Leather Armor", zone = "Hyjal Summit Quests", reqLevel = 60, questID = 98970, class = "DRUID", choice = 98970 },
+    [280882] = { name = "Demonheart Spaulders", source = "The Weight of the World", slot = "Shoulder", type = "Cloth Armor", zone = "Hyjal Summit Quests", reqLevel = 60, questID = 98981, class = "WARLOCK", choice = 98981 },
+    [280903] = { name = "Shoulders of Glory", source = "The Weight of the World", slot = "Shoulder", type = "Plate Armor", zone = "Hyjal Summit Quests", reqLevel = 60, questID = 98981, class = "WARRIOR", choice = 98981 },
+    [280909] = { name = "Pauldrons of Glory", source = "The Weight of the World", slot = "Shoulder", type = "Plate Armor", zone = "Hyjal Summit Quests", reqLevel = 60, questID = 98981, class = "WARRIOR", choice = 98981 },
 }
 
 SGJ.ZoneMeta["Invasion Quests"] = { name = "Invasion Quests", min = 50, world = true }
@@ -1003,6 +1057,9 @@ SGJ.DungeonDB["Ironforge Quests"] = {
     [22079] = { name = "Virtuous Bracers", source = "An Earnest Proposition", slot = "Wrist", type = "Cloth Armor", zone = "Ironforge Quests", reqLevel = 58, questID = 8909, side = "Alliance" },
     [22088] = { name = "Soulforge Bracers", source = "An Earnest Proposition", slot = "Wrist", type = "Plate Armor", zone = "Ironforge Quests", reqLevel = 58, questID = 8908, side = "Alliance" },
     [22108] = { name = "Feralheart Bracers", source = "An Earnest Proposition", slot = "Wrist", type = "Leather Armor", zone = "Ironforge Quests", reqLevel = 58, questID = 8905, side = "Alliance" },
+    [227001] = { name = "Bindings of The Five Thunders", source = "An Earnest Proposition", slot = "Wrist", type = "Mail Armor", zone = "Ironforge Quests", reqLevel = 58, questID = 97447, side = "Alliance", class = "SHAMAN", choice = 97447 },
+    [227009] = { name = "Bracers of The Five Thunders", source = "An Earnest Proposition", slot = "Wrist", type = "Mail Armor", zone = "Ironforge Quests", reqLevel = 58, questID = 97447, side = "Alliance", class = "SHAMAN", choice = 97447 },
+    [227017] = { name = "Bands of The Five Thunders", source = "An Earnest Proposition", slot = "Wrist", type = "Mail Armor", zone = "Ironforge Quests", reqLevel = 58, questID = 97447, side = "Alliance", class = "SHAMAN", choice = 97447 },
     [21995] = { name = "Boots of Heroism", source = "Anthion's Parting Words", slot = "Feet", type = "Plate Armor", zone = "Ironforge Quests", reqLevel = 58, questID = 8959, side = "Alliance" },
     [22000] = { name = "Legplates of Heroism", source = "Anthion's Parting Words", slot = "Legs", type = "Plate Armor", zone = "Ironforge Quests", reqLevel = 58, questID = 8959, side = "Alliance" },
     [22001] = { name = "Spaulders of Heroism", source = "Anthion's Parting Words", slot = "Shoulder", type = "Plate Armor", zone = "Ironforge Quests", reqLevel = 58, questID = 8959, side = "Alliance" },
@@ -1059,6 +1116,8 @@ SGJ.DungeonDB["Ironforge Quests"] = {
     [22091] = { name = "Soulforge Helm", source = "Saving the Best for Last", slot = "Head", type = "Plate Armor", zone = "Ironforge Quests", reqLevel = 58, questID = 9002, side = "Alliance" },
     [22109] = { name = "Feralheart Cowl", source = "Saving the Best for Last", slot = "Head", type = "Leather Armor", zone = "Ironforge Quests", reqLevel = 58, questID = 8999, side = "Alliance" },
     [22113] = { name = "Feralheart Vest", source = "Saving the Best for Last", slot = "Chest", type = "Leather Armor", zone = "Ironforge Quests", reqLevel = 58, questID = 8999, side = "Alliance" },
+    [20133] = { name = "Skyfury Gauntlets", source = "The Darkreaver Menace", slot = "Hands", type = "Mail Armor", zone = "Ironforge Quests", reqLevel = 58, questID = 97169, side = "Alliance", class = "SHAMAN", choice = 97169 },
+    [20134] = { name = "Skyfury Helm", source = "The Darkreaver Menace", slot = "Head", type = "Mail Armor", zone = "Ironforge Quests", reqLevel = 58, questID = 97169, side = "Alliance", class = "SHAMAN", choice = 97169 },
 }
 
 SGJ.QuestDB["Krol'dok Stronghold"] = {
@@ -1184,6 +1243,9 @@ SGJ.DungeonDB["Moonglade Quests"] = {
 
 SGJ.ZoneMeta["Mount Hyjal Quests"] = { name = "Mount Hyjal Quests", min = 54, world = true }
 SGJ.DungeonDB["Mount Hyjal Quests"] = {
+    [275837] = { name = "Felflick's Fire Flicker", source = "A Revenge Now Bitter", slot = "Ranged", type = "Wand", zone = "Mount Hyjal Quests", reqLevel = 54, questID = 96322, choice = 96322 },
+    [275838] = { name = "Dirtwalker Pendant", source = "A Revenge Now Bitter", slot = "Neck", type = "Amulet", zone = "Mount Hyjal Quests", reqLevel = 54, questID = 96322, choice = 96322 },
+    [274718] = { name = "Lost Veteran's Sabatons", source = "Back to the Grind", slot = "Feet", type = "Plate Armor", zone = "Mount Hyjal Quests", reqLevel = 54, questID = 92189, side = "Alliance" },
     [273800] = { name = "Thomas's Ring", source = "Belle's Ring", slot = "Finger", type = "Ring", zone = "Mount Hyjal Quests", reqLevel = 54, questID = 96077, side = "Alliance" },
     [275438] = { name = "Greaves of Mourning", source = "Blight No More", slot = "Feet", type = "Plate Armor", zone = "Mount Hyjal Quests", reqLevel = 54, questID = 92449, side = "Alliance" },
     [276341] = { name = "Plaguecrusher Greaves", source = "Blight No More", slot = "Feet", type = "Plate Armor", zone = "Mount Hyjal Quests", reqLevel = 54, questID = 95026, side = "Horde" },
@@ -1193,10 +1255,14 @@ SGJ.DungeonDB["Mount Hyjal Quests"] = {
     [275715] = { name = "Rocket Pilot Gloves", source = "Contents Under Pressure", slot = "Hands", type = "Cloth Armor", zone = "Mount Hyjal Quests", reqLevel = 54, questID = 93383, side = "Alliance", choice = 93383 },
     [275721] = { name = "Rocketeer Leggings", source = "Contents Under Pressure", slot = "Legs", type = "Leather Armor", zone = "Mount Hyjal Quests", reqLevel = 54, questID = 93383, side = "Alliance", choice = 93383 },
     [275729] = { name = "Rusty Propeller Blade", source = "Contents Under Pressure", slot = "Two-Hand", type = "Two-Handed Sword", zone = "Mount Hyjal Quests", reqLevel = 54, questID = 93383, side = "Alliance", choice = 93383 },
+    [275291] = { name = "Staff of the Deeproar", source = "Deeproar Down", slot = "Two-Hand", type = "Staff", zone = "Mount Hyjal Quests", reqLevel = 54, questID = 95107, choice = 95107 },
+    [275293] = { name = "Barkskin Scepter", source = "Deeproar Down", slot = "Main Hand", type = "One-Handed Mace", zone = "Mount Hyjal Quests", reqLevel = 54, questID = 95107, choice = 95107 },
+    [275296] = { name = "Deadwood Boomstick", source = "Deeproar Down", slot = "Ranged", type = "Gun", zone = "Mount Hyjal Quests", reqLevel = 54, questID = 95107, choice = 95107 },
     [275630] = { name = "Depleted Eye of Influence", source = "Drawing Down the Malevolent", slot = "Held In Off-hand", type = "Held In Off-hand", zone = "Mount Hyjal Quests", reqLevel = 54, questID = 96003 },
     [275698] = { name = "Yaely's Mending Tool", source = "Drum Up Trouble", slot = "Main Hand", type = "One-Handed Mace", zone = "Mount Hyjal Quests", reqLevel = 54, questID = 92329, choice = 92329 },
     [275700] = { name = "Glaive Thrower Muffler", source = "Drum Up Trouble", slot = "One-Hand", type = "One-Handed Mace", zone = "Mount Hyjal Quests", reqLevel = 54, questID = 92329, choice = 92329 },
     [275701] = { name = "Copper Plated Pipe", source = "Drum Up Trouble", slot = "Two-Hand", type = "Staff", zone = "Mount Hyjal Quests", reqLevel = 54, questID = 92329, choice = 92329 },
+    [275827] = { name = "Wool-Stitched Waistband", source = "Ewe Wandered Off", slot = "Waist", type = "Cloth Armor", zone = "Mount Hyjal Quests", reqLevel = 54, questID = 96674, side = "Alliance" },
     [275439] = { name = "Blunderflame Bone Bow", source = "Feathers in Flight", slot = "Ranged", type = "Bow", zone = "Mount Hyjal Quests", reqLevel = 54, questID = 95027, side = "Alliance" },
     [275441] = { name = "Cremation Longbow", source = "Feathers in Flight", slot = "Ranged", type = "Bow", zone = "Mount Hyjal Quests", reqLevel = 54, questID = 92609, side = "Horde" },
     [275742] = { name = "Demonbane Blade", source = "Flags of Our Forebears", slot = "Two-Hand", type = "Polearm", zone = "Mount Hyjal Quests", reqLevel = 54, questID = 91794, side = "Horde", choice = 91794 },
@@ -1205,21 +1271,45 @@ SGJ.DungeonDB["Mount Hyjal Quests"] = {
     [281587] = { name = "Greatflank Flayer", source = "Head Scratcher", slot = "One-Hand", type = "One-Handed Sword", zone = "Mount Hyjal Quests", reqLevel = 54, questID = 92446, side = "Horde", choice = 92446 },
     [281588] = { name = "Nature's Cull", source = "Head Scratcher", slot = "Two-Hand", type = "Polearm", zone = "Mount Hyjal Quests", reqLevel = 54, questID = 92446, side = "Horde", choice = 92446 },
     [276338] = { name = "Claw of Shalla'kal", source = "Kits and Cats", slot = "One-Hand", type = "Fist Weapon", zone = "Mount Hyjal Quests", reqLevel = 54, questID = 93615 },
+    [274719] = { name = "Forgotten Trompers", source = "Leather for Inclement Weather", slot = "Feet", type = "Leather Armor", zone = "Mount Hyjal Quests", reqLevel = 54, questID = 90854, side = "Horde", choice = 90854 },
+    [274720] = { name = "Abandoned Boots", source = "Leather for Inclement Weather", slot = "Feet", type = "Mail Armor", zone = "Mount Hyjal Quests", reqLevel = 54, questID = 90854, side = "Horde", choice = 90854 },
+    [269741] = { name = "Scented Runewood Brooch", source = "Open Season", slot = "Trinket", type = "Trinket", zone = "Mount Hyjal Quests", reqLevel = 54, questID = 91696 },
+    [276339] = { name = "Cured Staghide Leggings", source = "Prey and Predator", slot = "Legs", type = "Leather Armor", zone = "Mount Hyjal Quests", reqLevel = 54, questID = 93617 },
+    [275738] = { name = "Jereman's Bauble", source = "Return to Jereman", slot = "Finger", type = "Ring", zone = "Mount Hyjal Quests", reqLevel = 54, questID = 99670 },
     [274035] = { name = "Staghide Drape", source = "Rites of Respect", slot = "Back", type = "Cloak", zone = "Mount Hyjal Quests", reqLevel = 54, questID = 95611 },
     [275666] = { name = "Whitemane's Plateau", source = "Summit Sentries", slot = "Shoulder", type = "Leather Armor", zone = "Mount Hyjal Quests", reqLevel = 54, questID = 93127, choice = 93127 },
     [275668] = { name = "Summit Drape", source = "Summit Sentries", slot = "Back", type = "Cloak", zone = "Mount Hyjal Quests", reqLevel = 54, questID = 93127, choice = 93127 },
     [275836] = { name = "Acolyte Blade", source = "Taste of Ash", slot = "Main Hand", type = "Dagger", zone = "Mount Hyjal Quests", reqLevel = 54, questID = 95318 },
     [275832] = { name = "Crowfeather Tunic", source = "The Experimental Method", slot = "Chest", type = "Leather Armor", zone = "Mount Hyjal Quests", reqLevel = 54, questID = 95316, choice = 95316 },
     [275833] = { name = "Bristlecone Cloak", source = "The Experimental Method", slot = "Back", type = "Cloak", zone = "Mount Hyjal Quests", reqLevel = 54, questID = 95316, choice = 95316 },
+    [274721] = { name = "Tattered Sandals", source = "Threading a Solution", slot = "Feet", type = "Cloth Armor", zone = "Mount Hyjal Quests", reqLevel = 54, questID = 95769, side = "Horde" },
+    [275669] = { name = "Punchy's Punchers", source = "Unsealing Blackthorne Pact", slot = "Hands", type = "Leather Armor", zone = "Mount Hyjal Quests", reqLevel = 54, questID = 96676, side = "Alliance", choice = 96676 },
+    [275671] = { name = "Field Agent Beverage", source = "Unsealing Blackthorne Pact", slot = "Held In Off-hand", type = "Held In Off-hand", zone = "Mount Hyjal Quests", reqLevel = 54, questID = 96676, side = "Alliance" },
+    [275685] = { name = "Stormwind Intelligence Seal", source = "Unsealing Blackthorne Pact", slot = "Finger", type = "Ring", zone = "Mount Hyjal Quests", reqLevel = 54, questID = 96676, side = "Alliance", choice = 96676 },
+    [275390] = { name = "Shallow Bindings", source = "Water of Hyjal", slot = "Wrist", type = "Cloth Armor", zone = "Mount Hyjal Quests", reqLevel = 54, questID = 95273, choice = 95273 },
+    [275434] = { name = "Murkborn Girdle", source = "Water of Hyjal", slot = "Waist", type = "Mail Armor", zone = "Mount Hyjal Quests", reqLevel = 54, questID = 95273, choice = 95273 },
+    [276332] = { name = "Abigail's Hope", source = "Wood Remains", slot = "Ranged", type = "Crossbow", zone = "Mount Hyjal Quests", reqLevel = 54, questID = 97007, side = "Horde", choice = 97007 },
+    [276333] = { name = "Sawyer Family Seal", source = "Wood Remains", slot = "Finger", type = "Ring", zone = "Mount Hyjal Quests", reqLevel = 54, questID = 97007, side = "Horde", choice = 97007 },
+    [276334] = { name = "Hand-Hewn Buckler", source = "Wood Remains", slot = "Shield", type = "Shield", zone = "Mount Hyjal Quests", reqLevel = 54, questID = 97007, side = "Horde", choice = 97007 },
+    [275736] = { name = "Horn of Ve'han", source = "Work Well Done", slot = "Neck", type = "Amulet", zone = "Mount Hyjal Quests", reqLevel = 54, questID = 93848, choice = 93848 },
+    [275737] = { name = "Hermit's Pauldron", source = "Work Well Done", slot = "Shoulder", type = "Mail Armor", zone = "Mount Hyjal Quests", reqLevel = 54, questID = 93848, choice = 93848 },
+    [275739] = { name = "Wild Wristguards", source = "Work Well Done", slot = "Wrist", type = "Leather Armor", zone = "Mount Hyjal Quests", reqLevel = 54, questID = 93848, choice = 93848 },
+    [275740] = { name = "Ring of Nature's Cycles", source = "Work Well Done", slot = "Finger", type = "Ring", zone = "Mount Hyjal Quests", reqLevel = 54, questID = 93848, choice = 93848 },
+    [275741] = { name = "Ketharas' Linked Belt", source = "Work Well Done", slot = "Waist", type = "Mail Armor", zone = "Mount Hyjal Quests", reqLevel = 54, questID = 93848, choice = 93848 },
     [277215] = { name = "Plain Handwraps", source = "Wrap Return", slot = "Hands", type = "Cloth Armor", zone = "Mount Hyjal Quests", reqLevel = 54, questID = 96999, side = "Horde", choice = 96999 },
     [277222] = { name = "War Painted Cuffs", source = "Wrap Return", slot = "Wrist", type = "Leather Armor", zone = "Mount Hyjal Quests", reqLevel = 54, questID = 96999, side = "Horde", choice = 96999 },
     [275831] = { name = "Highfeather Bangle", source = "Tarnished Treasures", slot = "Finger", type = "Ring", zone = "Mount Hyjal Quests", reqLevel = 55, questID = 96252 },
     [276754] = { name = "Sunderbark Vigil", source = "The Dying Ancients", slot = "Shield", type = "Shield", zone = "Mount Hyjal Quests", reqLevel = 55, questID = 92959 },
     [275708] = { name = "Ghansurok Hide Tunic", source = "Bait the Beast", slot = "Chest", type = "Leather Armor", zone = "Mount Hyjal Quests", reqLevel = 56, questID = 93444, choice = 93444 },
     [275711] = { name = "Chimaera Wing Cape", source = "Bait the Beast", slot = "Back", type = "Cloak", zone = "Mount Hyjal Quests", reqLevel = 56, questID = 93444, choice = 93444 },
+    [276337] = { name = "Thaelemaches' Talisman", source = "Blind Vengeance", slot = "Trinket", type = "Trinket", zone = "Mount Hyjal Quests", reqLevel = 56, questID = 97010 },
     [281279] = { name = "Hailgiant's Fists", source = "Halt the Hail", slot = "Hands", type = "Plate Armor", zone = "Mount Hyjal Quests", reqLevel = 56, questID = 97490, choice = 97490 },
     [281280] = { name = "Mountain Climbers", source = "Halt the Hail", slot = "Hands", type = "Mail Armor", zone = "Mount Hyjal Quests", reqLevel = 56, questID = 97490, choice = 97490 },
     [281281] = { name = "Frost's Whisper Pendant", source = "Halt the Hail", slot = "Neck", type = "Amulet", zone = "Mount Hyjal Quests", reqLevel = 56, questID = 97490, choice = 97490 },
+    [274383] = { name = "Kanai's Knife", source = "Soldier's Solace", slot = "One-Hand", type = "Dagger", zone = "Mount Hyjal Quests", reqLevel = 56, questID = 96558, choice = 96558 },
+    [274384] = { name = "Illegible Dogtags", source = "Soldier's Solace", slot = "Neck", type = "Amulet", zone = "Mount Hyjal Quests", reqLevel = 56, questID = 96558, choice = 96558 },
+    [274386] = { name = "Toy Soldier", source = "Soldier's Solace", slot = "Trinket", type = "Trinket", zone = "Mount Hyjal Quests", reqLevel = 56, questID = 96558, choice = 96558 },
+    [260308] = { name = "Hyjal Postal Clasp", source = "Top of the Post", slot = "Trinket", type = "Trinket", zone = "Mount Hyjal Quests", reqLevel = 56, questID = 93269 },
     [275645] = { name = "Reforged Spear", source = "Twisted Tools", slot = "Two-Hand", type = "Polearm", zone = "Mount Hyjal Quests", reqLevel = 56, questID = 92533, choice = 92533 },
     [275647] = { name = "Cleansed Ritual Kris", source = "Twisted Tools", slot = "Main Hand", type = "Dagger", zone = "Mount Hyjal Quests", reqLevel = 56, questID = 92533, choice = 92533 },
     [275648] = { name = "Purified Gnarlybark Staff", source = "Twisted Tools", slot = "Two-Hand", type = "Staff", zone = "Mount Hyjal Quests", reqLevel = 56, questID = 92533, choice = 92533 },
@@ -1373,6 +1463,7 @@ SGJ.DungeonDB["Orgrimmar Quests"] = {
     [281270] = { name = "Thra's Friendship Bracelet", source = "Rocks to Rests", slot = "Wrist", type = "Leather Armor", zone = "Orgrimmar Quests", reqLevel = 5, questID = 97326, side = "Horde", choice = 97326 },
     [281271] = { name = "Puk's Friendship Bracelet", source = "Rocks to Rests", slot = "Wrist", type = "Leather Armor", zone = "Orgrimmar Quests", reqLevel = 5, questID = 97326, side = "Horde", choice = 97326 },
     [281272] = { name = "Brog's Friendship Bracelet", source = "Rocks to Rests", slot = "Wrist", type = "Mail Armor", zone = "Orgrimmar Quests", reqLevel = 5, questID = 97326, side = "Horde", choice = 97326 },
+    [281273] = { name = "Migi's Friendship Bracelet", source = "Rocks to Rests", slot = "Wrist", type = "Mail Armor", zone = "Orgrimmar Quests", reqLevel = 5, questID = 97326, side = "Horde", choice = 97326 },
     [286426] = { name = "Honorbound Cloak", source = "Exploring the Horde", slot = "Back", type = "Cloak", zone = "Orgrimmar Quests", reqLevel = 7, questID = 93739, side = "Horde", race = "Skyborne" },
     [15424] = { name = "Axe of Orgrimmar", source = "Hidden Enemies", slot = "Two-Hand", type = "Two-Handed Axe", zone = "Orgrimmar Quests", reqLevel = 9, questID = 5730, side = "Horde", choice = 5730 },
     [15443] = { name = "Kris of Orgrimmar", source = "Hidden Enemies", slot = "One-Hand", type = "Dagger", zone = "Orgrimmar Quests", reqLevel = 9, questID = 5730, side = "Horde", choice = 5730 },
@@ -1390,6 +1481,8 @@ SGJ.DungeonDB["Orgrimmar Quests"] = {
     [11870] = { name = "Oblivion Orb", source = "Calm Before the Storm", slot = "Held In Off-hand", type = "Held In Off-hand", zone = "Orgrimmar Quests", reqLevel = 50, questID = 4511, side = "Horde", choice = 4511 },
     [11871] = { name = "Snarkshaw Spaulders", source = "Calm Before the Storm", slot = "Shoulder", type = "Leather Armor", zone = "Orgrimmar Quests", reqLevel = 50, questID = 4511, side = "Horde", choice = 4511 },
     [11872] = { name = "Eschewal Greaves", source = "Calm Before the Storm", slot = "Feet", type = "Plate Armor", zone = "Orgrimmar Quests", reqLevel = 50, questID = 4511, side = "Horde", choice = 4511 },
+    [281287] = { name = "Windshaper Pendant", source = "Orgrimmar's Windshapers", slot = "Neck", type = "Amulet", zone = "Orgrimmar Quests", reqLevel = 53, questID = 97988, side = "Horde", choice = 97988 },
+    [281288] = { name = "Shen'dorei Signet", source = "Orgrimmar's Windshapers", slot = "Finger", type = "Ring", zone = "Orgrimmar Quests", reqLevel = 53, questID = 97988, side = "Horde", choice = 97988 },
     [21996] = { name = "Bracers of Heroism", source = "An Earnest Proposition", slot = "Wrist", type = "Plate Armor", zone = "Orgrimmar Quests", reqLevel = 58, questID = 8920, side = "Horde" },
     [22004] = { name = "Darkmantle Bracers", source = "An Earnest Proposition", slot = "Wrist", type = "Leather Armor", zone = "Orgrimmar Quests", reqLevel = 58, questID = 8917, side = "Horde" },
     [22011] = { name = "Beastmaster's Bindings", source = "An Earnest Proposition", slot = "Wrist", type = "Mail Armor", zone = "Orgrimmar Quests", reqLevel = 58, questID = 8914, side = "Horde" },
@@ -1477,6 +1570,7 @@ SGJ.DungeonDB["Paladin Quests"] = {
     [20504] = { name = "Lightforged Blade", source = "Forging the Mightstone", slot = "Two-Hand", type = "Two-Handed Sword", zone = "Paladin Quests", reqLevel = 50, questID = 8418, side = "Alliance", class = "PALADIN", choice = 8418 },
     [20505] = { name = "Chivalrous Signet", source = "Forging the Mightstone", slot = "Finger", type = "Ring", zone = "Paladin Quests", reqLevel = 50, questID = 8418, side = "Alliance", class = "PALADIN", choice = 8418 },
     [20512] = { name = "Sanctified Orb", source = "Forging the Mightstone", slot = "Trinket", type = "Trinket", zone = "Paladin Quests", reqLevel = 50, questID = 8418, side = "Alliance", class = "PALADIN", choice = 8418 },
+    [286408] = { name = "Sword of Mourning", source = "The Reliquary of Tyr", slot = "Two-Hand", type = "Two-Handed Sword", zone = "Paladin Quests", reqLevel = 50, questID = 99187, side = "Horde", class = "PALADIN" },
 }
 
 SGJ.ZoneMeta["Priest Quests"] = { name = "Priest Quests", min = 5, world = true }
@@ -1620,13 +1714,13 @@ SGJ.QuestDB["Ruins of Lordaeron"] = {
     [279875] = { name = "Spare Part Bindings", source = "Light's Justice", slot = "Wrist", type = "Leather Armor", zone = "Ruins of Lordaeron", reqLevel = 15, questID = 92421, side = "Horde", choice = 92421 },
     [251533] = { name = "Forsaken Greataxe", source = "The Wrath of Rath'mael", slot = "Two-Hand", type = "Two-Handed Axe", zone = "Ruins of Lordaeron", reqLevel = 15, questID = 92422, side = "Horde", choice = 92422 },
     [251534] = { name = "Gnarled Necromancer's Staff", source = "The Wrath of Rath'mael", slot = "Two-Hand", type = "Staff", zone = "Ruins of Lordaeron", reqLevel = 15, questID = 92422, side = "Horde", choice = 92422 },
-    [279864] = { name = "Monstrous Cleaver", source = "Abominable Creatures", slot = "Two-Hand", type = "Two-Handed Sword", zone = "Ruins of Lordaeron", reqLevel = 16, questID = 95250, side = "Alliance", choice = 95250 },
-    [279865] = { name = "Grave Shroud", source = "Abominable Creatures", slot = "Back", type = "Cloak", zone = "Ruins of Lordaeron", reqLevel = 16, questID = 95250, side = "Alliance", choice = 95250 },
-    [279867] = { name = "Slain Baron's Signet", source = "Abominable Creatures", slot = "Finger", type = "Ring", zone = "Ruins of Lordaeron", reqLevel = 16, questID = 95250, side = "Alliance", choice = 95250 },
-    [279868] = { name = "Duty Bound Leggings", source = "Bloodied Insignia", slot = "Legs", type = "Leather Armor", zone = "Ruins of Lordaeron", reqLevel = 16, questID = 95195, side = "Alliance", choice = 95195 },
-    [279869] = { name = "Remembrance Armor", source = "Bloodied Insignia", slot = "Chest", type = "Mail Armor", zone = "Ruins of Lordaeron", reqLevel = 16, questID = 95195, side = "Alliance", choice = 95195 },
-    [279876] = { name = "Plaguefang", source = "The New Plague", slot = "One-Hand", type = "One-Handed Sword", zone = "Ruins of Lordaeron", reqLevel = 16, questID = 95216, side = "Horde", choice = 95216 },
-    [279877] = { name = "Blight Gloves", source = "The New Plague", slot = "Hands", type = "Cloth Armor", zone = "Ruins of Lordaeron", reqLevel = 16, questID = 95216, side = "Horde", choice = 95216 },
+    [279864] = { name = "Monstrous Cleaver", source = "Abominable Creatures", slot = "Two-Hand", type = "Two-Handed Sword", zone = "Ruins of Lordaeron", reqLevel = 15, questID = 95250, side = "Alliance", choice = 95250 },
+    [279865] = { name = "Grave Shroud", source = "Abominable Creatures", slot = "Back", type = "Cloak", zone = "Ruins of Lordaeron", reqLevel = 15, questID = 95250, side = "Alliance", choice = 95250 },
+    [279867] = { name = "Slain Baron's Signet", source = "Abominable Creatures", slot = "Finger", type = "Ring", zone = "Ruins of Lordaeron", reqLevel = 15, questID = 95250, side = "Alliance", choice = 95250 },
+    [279868] = { name = "Duty Bound Leggings", source = "Bloodied Insignia", slot = "Legs", type = "Leather Armor", zone = "Ruins of Lordaeron", reqLevel = 15, questID = 95195, side = "Alliance", choice = 95195 },
+    [279869] = { name = "Remembrance Armor", source = "Bloodied Insignia", slot = "Chest", type = "Mail Armor", zone = "Ruins of Lordaeron", reqLevel = 15, questID = 95195, side = "Alliance", choice = 95195 },
+    [279876] = { name = "Plaguefang", source = "The New Plague", slot = "One-Hand", type = "One-Handed Sword", zone = "Ruins of Lordaeron", reqLevel = 15, questID = 95216, side = "Horde", choice = 95216 },
+    [279877] = { name = "Blight Gloves", source = "The New Plague", slot = "Hands", type = "Cloth Armor", zone = "Ruins of Lordaeron", reqLevel = 15, questID = 95216, side = "Horde", choice = 95216 },
 }
 
 SGJ.QuestDB["Scarlet Monastery"] = {
@@ -1718,9 +1812,9 @@ SGJ.DungeonDB["Shen'dralas Quests"] = {
     [272184] = { name = "Amulet of Vengeance", source = "Forlorn Necklace", slot = "Neck", type = "Amulet", zone = "Shen'dralas Quests", reqLevel = 35, questID = 93609, choice = 93609 },
     [272185] = { name = "Amulet of Forgiveness", source = "Forlorn Necklace", slot = "Neck", type = "Amulet", zone = "Shen'dralas Quests", reqLevel = 35, questID = 93609, choice = 93609 },
     [271618] = { name = "Rejected Roses", source = "Not on Squealing Terms", slot = "Held In Off-hand", type = "Held In Off-hand", zone = "Shen'dralas Quests", reqLevel = 35, questID = 93606 },
-    [271796] = { name = "Blade of the Magram Clan", source = "Proof of Concept", slot = "One-Hand", type = "One-Handed Sword", zone = "Shen'dralas Quests", reqLevel = 35, questID = 92873, choice = 92873 },
-    [271797] = { name = "Staff of Revelations", source = "Proof of Concept", slot = "Two-Hand", type = "Staff", zone = "Shen'dralas Quests", reqLevel = 35, questID = 92873, choice = 92873 },
-    [271798] = { name = "Desperate Barrier", source = "Proof of Concept", slot = "Shield", type = "Shield", zone = "Shen'dralas Quests", reqLevel = 35, questID = 92873, choice = 92873 },
+    [271796] = { name = "Blade of the Magram Clan", source = "Proof of Concept", slot = "One-Hand", type = "One-Handed Sword", zone = "Shen'dralas Quests", reqLevel = 35, questID = 92873, side = "Horde", choice = 92873 },
+    [271797] = { name = "Staff of Revelations", source = "Proof of Concept", slot = "Two-Hand", type = "Staff", zone = "Shen'dralas Quests", reqLevel = 35, questID = 92873, side = "Horde", choice = 92873 },
+    [271798] = { name = "Desperate Barrier", source = "Proof of Concept", slot = "Shield", type = "Shield", zone = "Shen'dralas Quests", reqLevel = 35, questID = 92873, side = "Horde", choice = 92873 },
     [272179] = { name = "Greatsword of Great Pasts", source = "Tempered Expectations", slot = "Two-Hand", type = "Two-Handed Sword", zone = "Shen'dralas Quests", reqLevel = 35, questID = 96060, choice = 96060 },
     [272180] = { name = "Spectral Magister's Commission", source = "Tempered Expectations", slot = "One-Hand", type = "One-Handed Sword", zone = "Shen'dralas Quests", reqLevel = 35, questID = 96060, choice = 96060 },
     [272181] = { name = "Phantasmal Shiv", source = "Tempered Expectations", slot = "Main Hand", type = "Dagger", zone = "Shen'dralas Quests", reqLevel = 35, questID = 96060, choice = 96060 },
@@ -1780,6 +1874,7 @@ SGJ.ZoneMeta["Silverpine Forest Quests"] = { name = "Silverpine Forest Quests", 
 SGJ.DungeonDB["Silverpine Forest Quests"] = {
     [3451] = { name = "Nightglow Concoction", source = "A Recipe For Death", slot = "Held In Off-hand", type = "Held In Off-hand", zone = "Silverpine Forest Quests", reqLevel = 9, questID = 451, side = "Horde", choice = 451 },
     [3582] = { name = "Acidproof Cloak", source = "A Recipe For Death", slot = "Back", type = "Cloak", zone = "Silverpine Forest Quests", reqLevel = 9, questID = 451, side = "Horde", choice = 451 },
+    [276723] = { name = "Wise Gauntlets", source = "A Recipe For Death", slot = "Hands", type = "Mail Armor", zone = "Silverpine Forest Quests", reqLevel = 9, questID = 451, side = "Horde", choice = 451 },
     [3570] = { name = "Bonegrinding Pestle", source = "Arugal's Folly", slot = "Main Hand", type = "One-Handed Mace", zone = "Silverpine Forest Quests", reqLevel = 9, questID = 99, side = "Horde", choice = 99 },
     [3586] = { name = "Logsplitter", source = "Arugal's Folly", slot = "Two-Hand", type = "Two-Handed Axe", zone = "Silverpine Forest Quests", reqLevel = 9, questID = 99, side = "Horde", choice = 99 },
     [5242] = { name = "Cinder Wand", source = "Arugal's Folly", slot = "Ranged", type = "Wand", zone = "Silverpine Forest Quests", reqLevel = 9, questID = 99, side = "Horde", choice = 99 },
@@ -1812,6 +1907,7 @@ SGJ.DungeonDB["Stonetalon Mountains Quests"] = {
     [16981] = { name = "Owlbeard Bracers", source = "Earthen Arise", slot = "Wrist", type = "Cloth Armor", zone = "Stonetalon Mountains Quests", reqLevel = 14, questID = 6481, side = "Horde", choice = 6481 },
     [270010] = { name = "Raptorcrest Bracers", source = "Earthen Arise", slot = "Wrist", type = "Mail Armor", zone = "Stonetalon Mountains Quests", reqLevel = 14, questID = 6481, side = "Horde", choice = 6481 },
     [3463] = { name = "Silver Star", source = "Scramble", slot = "Thrown", type = "Thrown", zone = "Stonetalon Mountains Quests", reqLevel = 14, questID = 79980, choice = 79980 },
+    [281660] = { name = "Iron Star", source = "Scramble", slot = "Thrown", type = "Thrown", zone = "Stonetalon Mountains Quests", reqLevel = 14, questID = 79980, choice = 79980 },
     [16891] = { name = "Claystone Shortsword", source = "Arachnophobia", slot = "One-Hand", type = "One-Handed Sword", zone = "Stonetalon Mountains Quests", reqLevel = 15, questID = 6284, side = "Horde", choice = 6284 },
     [16894] = { name = "Clear Crystal Rod", source = "Arachnophobia", slot = "Two-Hand", type = "Staff", zone = "Stonetalon Mountains Quests", reqLevel = 15, questID = 6284, side = "Horde", choice = 6284 },
     [6667] = { name = "Engineer's Cloak", source = "Gerenzo Wrenchwhistle", slot = "Back", type = "Cloak", zone = "Stonetalon Mountains Quests", reqLevel = 16, questID = 1096, choice = 1096 },
@@ -1837,6 +1933,8 @@ SGJ.DungeonDB["Stonetalon Mountains Quests"] = {
     [6669] = { name = "Sacred Band", source = "The Den", slot = "Finger", type = "Ring", zone = "Stonetalon Mountains Quests", reqLevel = 20, questID = 1089, side = "Horde" },
     [6670] = { name = "Panther Armor", source = "The Den", slot = "Chest", type = "Leather Armor", zone = "Stonetalon Mountains Quests", reqLevel = 20, questID = 1089, side = "Horde" },
     [6671] = { name = "Juggernaut Leggings", source = "The Den", slot = "Legs", type = "Mail Armor", zone = "Stonetalon Mountains Quests", reqLevel = 20, questID = 1089, side = "Horde" },
+    [217314] = { name = "Moonsight Rifle", source = "Scramble", slot = "Ranged", type = "Gun", zone = "Stonetalon Mountains Quests", reqLevel = 23, questID = 79980, choice = 79980 },
+    [217315] = { name = "Precision Bow", source = "Scramble", slot = "Ranged", type = "Bow", zone = "Stonetalon Mountains Quests", reqLevel = 23, questID = 79980, choice = 79980 },
 }
 
 SGJ.ZoneMeta["Stormwind City Quests"] = { name = "Stormwind City Quests", min = 7, world = true }
@@ -1872,6 +1970,7 @@ SGJ.DungeonDB["Stranglethorn Vale Quests"] = {
     [4107] = { name = "Tiger Hunter Gloves", source = "Tiger Mastery", slot = "Hands", type = "Leather Armor", zone = "Stranglethorn Vale Quests", reqLevel = 28, questID = 188 },
     [279885] = { name = "Ceremonial Mallet", source = "A Tale Spun Around the Fire", slot = "Two-Hand", type = "Two-Handed Mace", zone = "Stranglethorn Vale Quests", reqLevel = 30, questID = 96078, side = "Horde", choice = 96078 },
     [279886] = { name = "Sacrificial Sword", source = "A Tale Spun Around the Fire", slot = "Main Hand", type = "One-Handed Sword", zone = "Stranglethorn Vale Quests", reqLevel = 30, questID = 96078, side = "Horde", choice = 96078 },
+    [279887] = { name = "I'lalai Flayer", source = "A Tale Spun Around the Fire", slot = "One-Hand", type = "One-Handed Axe", zone = "Stranglethorn Vale Quests", reqLevel = 30, questID = 96078, side = "Horde", choice = 96078 },
     [4126] = { name = "Guerrilla Cleaver", source = "Bad Medicine", slot = "Main Hand", type = "One-Handed Axe", zone = "Stranglethorn Vale Quests", reqLevel = 30, questID = 204, side = "Alliance", choice = 204 },
     [4140] = { name = "Palm Frond Mantle", source = "Bad Medicine", slot = "Shoulder", type = "Cloth Armor", zone = "Stranglethorn Vale Quests", reqLevel = 30, questID = 204, side = "Alliance", choice = 204 },
     [4135] = { name = "Bloodbone Band", source = "Bloody Bone Necklaces", slot = "Finger", type = "Ring", zone = "Stranglethorn Vale Quests", reqLevel = 30, questID = 596, side = "Horde" },
@@ -1903,7 +2002,9 @@ SGJ.DungeonDB["Stranglethorn Vale Quests"] = {
     [4109] = { name = "Excelsior Boots", source = "Excelsior", slot = "Feet", type = "Leather Armor", zone = "Stranglethorn Vale Quests", reqLevel = 31, questID = 628 },
     [4121] = { name = "Gemmed Gloves", source = "Hostile Takeover", slot = "Hands", type = "Cloth Armor", zone = "Stranglethorn Vale Quests", reqLevel = 31, questID = 213 },
     [4124] = { name = "Cap of Harmony", source = "Return to Corporal Kaleb", slot = "Head", type = "Leather Armor", zone = "Stranglethorn Vale Quests", reqLevel = 32, questID = 622, side = "Alliance" },
-    [4120] = { name = "Robe of Crystal Waters", source = "The Curse of the Tides", slot = "Chest", type = "Cloth Armor", zone = "Stranglethorn Vale Quests", reqLevel = 32, questID = 611, side = "Alliance" },
+    [4120] = { name = "Robe of Crystal Waters", source = "The Curse of the Tides", slot = "Chest", type = "Cloth Armor", zone = "Stranglethorn Vale Quests", reqLevel = 32, questID = 611, side = "Alliance", choice = 611 },
+    [270076] = { name = "Tidal Bracers", source = "The Curse of the Tides", slot = "Wrist", type = "Leather Armor", zone = "Stranglethorn Vale Quests", reqLevel = 32, questID = 611, side = "Alliance", choice = 611 },
+    [270077] = { name = "Undertow Legguards", source = "The Curse of the Tides", slot = "Legs", type = "Mail Armor", zone = "Stranglethorn Vale Quests", reqLevel = 32, questID = 611, side = "Alliance", choice = 611 },
     [4112] = { name = "Choker of the High Shaman", source = "Mok'thardin's Enchantment", slot = "Neck", type = "Amulet", zone = "Stranglethorn Vale Quests", reqLevel = 33, questID = 573, side = "Horde" },
     [4115] = { name = "Grom'gol Buckler", source = "The Defense of Grom'gol", slot = "Shield", type = "Shield", zone = "Stranglethorn Vale Quests", reqLevel = 33, questID = 569, side = "Horde" },
     [4130] = { name = "Smotts' Compass", source = "Facing Negolash", slot = "Trinket", type = "Trinket", zone = "Stranglethorn Vale Quests", reqLevel = 35, questID = 618 },
@@ -1978,7 +2079,7 @@ SGJ.QuestDB["Stratholme"] = {
     [13217] = { name = "Band of the Penitent", source = "Houses of the Holy", slot = "Finger", type = "Ring", zone = "Stratholme", reqLevel = 55, questID = 5243, choice = 5243 },
     [13209] = { name = "Seal of the Dawn", source = "The Active Agent", slot = "Trinket", type = "Trinket", zone = "Stratholme", reqLevel = 55, questID = 5213, choice = 5213 },
     [19812] = { name = "Rune of the Dawn", source = "The Active Agent", slot = "Trinket", type = "Trinket", zone = "Stratholme", reqLevel = 55, questID = 5213, choice = 5213 },
-    [13171] = { name = "Smokey's Lighter", source = "The Great Fras Siabi", slot = "Trinket", type = "Trinket", zone = "Stratholme", reqLevel = 55, questID = 5214 },
+    [13171] = { name = "Smokey's Lighter", source = "The Great Ezra Grimm", slot = "Trinket", type = "Trinket", zone = "Stratholme", reqLevel = 55, questID = 5214 },
     [13315] = { name = "Testament of Hope", source = "The Restless Souls", slot = "Held In Off-hand", type = "Held In Off-hand", zone = "Stratholme", reqLevel = 55, questID = 5282 },
     [17001] = { name = "Elemental Circle", source = "Ramstein", slot = "Finger", type = "Ring", zone = "Stratholme", reqLevel = 56, questID = 6163, side = "Horde", choice = 6163 },
     [18022] = { name = "Royal Seal of Alexis", source = "Ramstein", slot = "Finger", type = "Ring", zone = "Stratholme", reqLevel = 56, questID = 6163, side = "Horde", choice = 6163 },
@@ -2133,8 +2234,8 @@ SGJ.DungeonDB["The Barrens Quests"] = {
     [5313] = { name = "Totemic Clan Ring", source = "Revenge of Gann", slot = "Finger", type = "Ring", zone = "The Barrens Quests", reqLevel = 17, questID = 849, side = "Horde" },
     [5322] = { name = "Demolition Hammer", source = "Weapons of Choice", slot = "Two-Hand", type = "Two-Handed Mace", zone = "The Barrens Quests", reqLevel = 17, questID = 893, side = "Horde", choice = 893 },
     [5323] = { name = "Everglow Lantern", source = "Weapons of Choice", slot = "Held In Off-hand", type = "Held In Off-hand", zone = "The Barrens Quests", reqLevel = 17, questID = 893, side = "Horde", choice = 893 },
-    [279391] = { name = "Taurajo Headband", source = "Field to Clear", slot = "Head", type = "Cloth Armor", zone = "The Barrens Quests", reqLevel = 18, questID = 98093, side = "Horde" },
-    [287064] = { name = "Beastculler's Knife", source = "Field to Clear", slot = "Thrown", type = "Thrown", zone = "The Barrens Quests", reqLevel = 18, questID = 98093, side = "Horde" },
+    [279391] = { name = "Taurajo Headband", source = "Field to Clear", slot = "Head", type = "Cloth Armor", zone = "The Barrens Quests", reqLevel = 18, questID = 98093, side = "Horde", choice = 98093 },
+    [287064] = { name = "Beastculler's Knife", source = "Field to Clear", slot = "Thrown", type = "Thrown", zone = "The Barrens Quests", reqLevel = 18, questID = 98093, side = "Horde", choice = 98093 },
     [277286] = { name = "Encroacher's Claim", source = "Wrongly Blamed, Justly Corrected", slot = "Two-Hand", type = "Two-Handed Axe", zone = "The Barrens Quests", reqLevel = 18, questID = 97250, side = "Horde", choice = 97250 },
     [277288] = { name = "Pathfinder's Clearway", source = "Wrongly Blamed, Justly Corrected", slot = "Main Hand", type = "One-Handed Axe", zone = "The Barrens Quests", reqLevel = 18, questID = 97250, side = "Horde", choice = 97250 },
     [277289] = { name = "Traveler's Shawl", source = "Wrongly Blamed, Justly Corrected", slot = "Back", type = "Cloak", zone = "The Barrens Quests", reqLevel = 18, questID = 97250, side = "Horde", choice = 97250 },
@@ -2156,6 +2257,7 @@ SGJ.ZoneMeta["The Hinterlands Quests"] = { name = "The Hinterlands Quests", min 
 SGJ.DungeonDB["The Hinterlands Quests"] = {
     [9651] = { name = "Gryphon Rider's Stormhammer", source = "Saving Sharpbeak", slot = "Main Hand", type = "One-Handed Mace", zone = "The Hinterlands Quests", reqLevel = 40, questID = 2994, side = "Alliance", choice = 2994 },
     [9652] = { name = "Gryphon Rider's Leggings", source = "Saving Sharpbeak", slot = "Legs", type = "Leather Armor", zone = "The Hinterlands Quests", reqLevel = 40, questID = 2994, side = "Alliance", choice = 2994 },
+    [270112] = { name = "Gryphon Rider's Crop", source = "Saving Sharpbeak", slot = "Held In Off-hand", type = "Held In Off-hand", zone = "The Hinterlands Quests", reqLevel = 40, questID = 2994, side = "Alliance", choice = 2994 },
     [270275] = { name = "Cleansed Vilebranch Medallion", source = "Saving Sharpbeak", slot = "Trinket", type = "Trinket", zone = "The Hinterlands Quests", reqLevel = 40, questID = 2994, side = "Alliance" },
     [270276] = { name = "Cleansed Vilebranch Icon", source = "Saving Sharpbeak", slot = "Trinket", type = "Trinket", zone = "The Hinterlands Quests", reqLevel = 40, questID = 2994, side = "Alliance" },
     [9649] = { name = "Royal Highmark Vestments", source = "Venom to the Undercity", slot = "Chest", type = "Cloth Armor", zone = "The Hinterlands Quests", reqLevel = 40, questID = 2938, side = "Horde", choice = 2938 },
@@ -2191,6 +2293,8 @@ SGJ.ZoneMeta["The Shaper's Terrace Quests"] = { name = "The Shaper's Terrace Que
 SGJ.DungeonDB["The Shaper's Terrace Quests"] = {
     [279904] = { name = "Crystalline Pauldrons", source = "Crystalline Elements", slot = "Shoulder", type = "Mail Armor", zone = "The Shaper's Terrace Quests", reqLevel = 55, questID = 95928, side = "Horde", choice = 95928 },
     [279906] = { name = "Potent Treads", source = "Crystalline Elements", slot = "Feet", type = "Leather Armor", zone = "The Shaper's Terrace Quests", reqLevel = 55, questID = 95928, side = "Horde", choice = 95928 },
+    [279901] = { name = "Expeditionary Legplates", source = "Digestible Research", slot = "Legs", type = "Plate Armor", zone = "The Shaper's Terrace Quests", reqLevel = 55, questID = 95790, side = "Alliance", choice = 95790 },
+    [279931] = { name = "Lost Researcher's Hood", source = "Digestible Research", slot = "Head", type = "Cloth Armor", zone = "The Shaper's Terrace Quests", reqLevel = 55, questID = 95790, side = "Alliance", choice = 95790 },
     [279902] = { name = "Reinforced Muck Protectors", source = "Essence of Seeping Slimes", slot = "Legs", type = "Plate Armor", zone = "The Shaper's Terrace Quests", reqLevel = 55, questID = 97049, side = "Horde", choice = 97049 },
     [279932] = { name = "Slime-Resistant Shroud", source = "Essence of Seeping Slimes", slot = "Head", type = "Cloth Armor", zone = "The Shaper's Terrace Quests", reqLevel = 55, questID = 97049, side = "Horde", choice = 97049 },
     [279908] = { name = "Crystal-Infused Cleaver", source = "Mapping the Way Forward", slot = "One-Hand", type = "One-Handed Axe", zone = "The Shaper's Terrace Quests", reqLevel = 55, questID = 95925 },
@@ -2236,15 +2340,15 @@ SGJ.DungeonDB["Thousand Needles Quests"] = {
     [15457] = { name = "Desert Shoulders", source = "Grimtotem Spying", slot = "Shoulder", type = "Cloth Armor", zone = "Thousand Needles Quests", reqLevel = 24, questID = 5064, side = "Horde", choice = 5064 },
     [15458] = { name = "Tundra Boots", source = "Grimtotem Spying", slot = "Feet", type = "Leather Armor", zone = "Thousand Needles Quests", reqLevel = 24, questID = 5064, side = "Horde", choice = 5064 },
     [15459] = { name = "Grimtoll Wristguards", source = "Grimtotem Spying", slot = "Wrist", type = "Mail Armor", zone = "Thousand Needles Quests", reqLevel = 24, questID = 5064, side = "Horde", choice = 5064 },
-    [15467] = { name = "Inventor's League Ring", source = "Hypercapacitor Gizmo", slot = "Finger", type = "Ring", zone = "Thousand Needles Quests", reqLevel = 24, questID = 5151, side = "Horde" },
-    [287066] = { name = "Wizlo's Tuning Wrench", source = "Hypercapacitor Gizmo", slot = "Thrown", type = "Thrown", zone = "Thousand Needles Quests", reqLevel = 24, questID = 5151, side = "Horde" },
-    [6804] = { name = "Windstorm Hammer", source = "Final Passage", slot = "Main Hand", type = "One-Handed Mace", zone = "Thousand Needles Quests", reqLevel = 25, questID = 1394, side = "Horde", choice = 1394 },
-    [6806] = { name = "Dancing Flame", source = "Final Passage", slot = "Ranged", type = "Wand", zone = "Thousand Needles Quests", reqLevel = 25, questID = 1394, side = "Horde", choice = 1394 },
+    [15467] = { name = "Inventor's League Ring", source = "Hypercapacitor Gizmo", slot = "Finger", type = "Ring", zone = "Thousand Needles Quests", reqLevel = 24, questID = 5151, side = "Horde", choice = 5151 },
+    [287066] = { name = "Wizlo's Tuning Wrench", source = "Hypercapacitor Gizmo", slot = "Thrown", type = "Thrown", zone = "Thousand Needles Quests", reqLevel = 24, questID = 5151, side = "Horde", choice = 5151 },
+    [6804] = { name = "Windstorm Hammer", source = "Final Passage", slot = "Main Hand", type = "One-Handed Mace", zone = "Thousand Needles Quests", reqLevel = 26, questID = 1394, side = "Horde", choice = 1394 },
+    [6806] = { name = "Dancing Flame", source = "Final Passage", slot = "Ranged", type = "Wand", zone = "Thousand Needles Quests", reqLevel = 26, questID = 1394, side = "Horde", choice = 1394 },
     [15468] = { name = "Windsong Drape", source = "Free at Last", slot = "Back", type = "Cloak", zone = "Thousand Needles Quests", reqLevel = 25, questID = 4904, side = "Horde", choice = 4904 },
     [15469] = { name = "Windsong Cinch", source = "Free at Last", slot = "Waist", type = "Leather Armor", zone = "Thousand Needles Quests", reqLevel = 25, questID = 4904, side = "Horde", choice = 4904 },
     [15470] = { name = "Plainsguard Leggings", source = "Wanted - Arnak Grimtotem", slot = "Legs", type = "Mail Armor", zone = "Thousand Needles Quests", reqLevel = 25, questID = 5147, side = "Horde", choice = 5147 },
     [15471] = { name = "Brawnhide Armor", source = "Wanted - Arnak Grimtotem", slot = "Chest", type = "Leather Armor", zone = "Thousand Needles Quests", reqLevel = 25, questID = 5147, side = "Horde", choice = 5147 },
-    [281295] = { name = "Pelt Pants", source = "Packaged Pristine Pelts", slot = "Legs", type = "Leather Armor", zone = "Thousand Needles Quests", reqLevel = 27, questID = 98156, side = "Alliance" },
+    [281295] = { name = "Pelt Pants", source = "Packaged Pristine Pelts", slot = "Legs", type = "Leather Armor", zone = "Thousand Needles Quests", reqLevel = 24, questID = 98156, side = "Alliance" },
     [6729] = { name = "Fizzle's Zippy Lighter", source = "News for Fizzle", slot = "Ranged", type = "Wand", zone = "Thousand Needles Quests", reqLevel = 28, questID = 1137, choice = 1137 },
     [6732] = { name = "Gnomish Mechanic's Gloves", source = "News for Fizzle", slot = "Hands", type = "Leather Armor", zone = "Thousand Needles Quests", reqLevel = 28, questID = 1137, choice = 1137 },
     [6737] = { name = "Dryleaf Pants", source = "Parts of the Swarm", slot = "Legs", type = "Cloth Armor", zone = "Thousand Needles Quests", reqLevel = 28, questID = 1184, side = "Horde", choice = 1184 },
@@ -2296,9 +2400,9 @@ SGJ.DungeonDB["Tirisfal Glades Quests"] = {
     [281283] = { name = "Patchwing Pants", source = "Hides for the Forsaken", slot = "Legs", type = "Cloth Armor", zone = "Tirisfal Glades Quests", reqLevel = 6, questID = 97558, side = "Horde", choice = 97558 },
     [281284] = { name = "Howlhide Vest", source = "Hides for the Forsaken", slot = "Chest", type = "Leather Armor", zone = "Tirisfal Glades Quests", reqLevel = 6, questID = 97558, side = "Horde", choice = 97558 },
     [281285] = { name = "Finscale Soles", source = "Hides for the Forsaken", slot = "Feet", type = "Mail Armor", zone = "Tirisfal Glades Quests", reqLevel = 6, questID = 97558, side = "Horde", choice = 97558 },
-    [286742] = { name = "Riptear's Cleaver", source = "Rear Guard Patrol", slot = "Two-Hand", type = "Two-Handed Axe", zone = "Tirisfal Glades Quests", reqLevel = 6, questID = 99156, side = "Horde", choice = 99156 },
-    [286743] = { name = "Riptear's Spare Arm", source = "Rear Guard Patrol", slot = "Ranged", type = "Wand", zone = "Tirisfal Glades Quests", reqLevel = 6, questID = 99156, side = "Horde", choice = 99156 },
-    [286744] = { name = "Thrice-Stitched Flesh", source = "Rear Guard Patrol", slot = "Back", type = "Cloak", zone = "Tirisfal Glades Quests", reqLevel = 6, questID = 99156, side = "Horde", choice = 99156 },
+    [286742] = { name = "Riptear's Cleaver", source = "Rear Guard Patrol", slot = "Two-Hand", type = "Two-Handed Axe", zone = "Tirisfal Glades Quests", reqLevel = 10, questID = 99156, side = "Horde", choice = 99156 },
+    [286743] = { name = "Riptear's Spare Arm", source = "Rear Guard Patrol", slot = "Ranged", type = "Wand", zone = "Tirisfal Glades Quests", reqLevel = 10, questID = 99156, side = "Horde", choice = 99156 },
+    [286744] = { name = "Thrice-Stitched Flesh", source = "Rear Guard Patrol", slot = "Back", type = "Cloak", zone = "Tirisfal Glades Quests", reqLevel = 10, questID = 99156, side = "Horde", choice = 99156 },
     [3447] = { name = "Cryptwalker Boots", source = "The Mills Overrun", slot = "Feet", type = "Mail Armor", zone = "Tirisfal Glades Quests", reqLevel = 6, questID = 426, side = "Horde", choice = 426 },
     [3834] = { name = "Sturdy Cloth Trousers", source = "The Mills Overrun", slot = "Legs", type = "Cloth Armor", zone = "Tirisfal Glades Quests", reqLevel = 6, questID = 426, side = "Horde", choice = 426 },
     [3444] = { name = "Tiller's Vest", source = "WANTED: Maggot Eye", slot = "Chest", type = "Leather Armor", zone = "Tirisfal Glades Quests", reqLevel = 6, questID = 398, side = "Horde", choice = 398 },
@@ -2362,9 +2466,9 @@ SGJ.DungeonDB["Undercity Quests"] = {
     [10638] = { name = "Long Draping Cape", source = "Sample for Helbrim", slot = "Back", type = "Cloak", zone = "Undercity Quests", reqLevel = 10, questID = 1358, side = "Horde", choice = 1358 },
     [251485] = { name = "Edward's Knife", source = "A Frightened Request", slot = "One-Hand", type = "Dagger", zone = "Undercity Quests", reqLevel = 15, questID = 92401, side = "Horde", choice = 92401 },
     [251486] = { name = "Tabitha's Cuffs", source = "A Frightened Request", slot = "Wrist", type = "Cloth Armor", zone = "Undercity Quests", reqLevel = 15, questID = 92401, side = "Horde", choice = 92401 },
-    [279864] = { name = "Monstrous Cleaver", source = "Unending Torment", slot = "Two-Hand", type = "Two-Handed Sword", zone = "Undercity Quests", reqLevel = 16, questID = 97290, side = "Horde", choice = 97290 },
-    [279865] = { name = "Grave Shroud", source = "Unending Torment", slot = "Back", type = "Cloak", zone = "Undercity Quests", reqLevel = 16, questID = 97290, side = "Horde", choice = 97290 },
-    [279867] = { name = "Slain Baron's Signet", source = "Unending Torment", slot = "Finger", type = "Ring", zone = "Undercity Quests", reqLevel = 16, questID = 97290, side = "Horde", choice = 97290 },
+    [279864] = { name = "Monstrous Cleaver", source = "Unending Torment", slot = "Two-Hand", type = "Two-Handed Sword", zone = "Undercity Quests", reqLevel = 15, questID = 97290, side = "Horde", choice = 97290 },
+    [279865] = { name = "Grave Shroud", source = "Unending Torment", slot = "Back", type = "Cloak", zone = "Undercity Quests", reqLevel = 15, questID = 97290, side = "Horde", choice = 97290 },
+    [279867] = { name = "Slain Baron's Signet", source = "Unending Torment", slot = "Finger", type = "Ring", zone = "Undercity Quests", reqLevel = 15, questID = 97290, side = "Horde", choice = 97290 },
     [2032] = { name = "Gallan Cuffs", source = "To Steal From Thieves", slot = "Wrist", type = "Cloth Armor", zone = "Undercity Quests", reqLevel = 27, questID = 1164, side = "Horde", choice = 1164 },
     [4443] = { name = "Grim Pauldrons", source = "To Steal From Thieves", slot = "Shoulder", type = "Mail Armor", zone = "Undercity Quests", reqLevel = 27, questID = 1164, side = "Horde", choice = 1164 },
     [9634] = { name = "Skilled Handling Gloves", source = "Return to Apothecary Zinge", slot = "Hands", type = "Cloth Armor", zone = "Undercity Quests", reqLevel = 38, questID = 864, side = "Horde", choice = 864 },
@@ -2458,6 +2562,7 @@ SGJ.DungeonDB["Western Plaguelands Quests"] = {
     [15413] = { name = "Ornate Adamantium Breastplate", source = "In Dreams", slot = "Chest", type = "Plate Armor", zone = "Western Plaguelands Quests", reqLevel = 52, questID = 5944, choice = 5944 },
     [15418] = { name = "Shimmering Platinum Warhammer", source = "In Dreams", slot = "Two-Hand", type = "Two-Handed Mace", zone = "Western Plaguelands Quests", reqLevel = 52, questID = 5944, choice = 5944 },
     [15421] = { name = "Shroud of the Exile", source = "In Dreams", slot = "Back", type = "Cloak", zone = "Western Plaguelands Quests", reqLevel = 52, questID = 5944, choice = 5944 },
+    [16058] = { name = "Fordring's Seal", source = "In Dreams", slot = "Finger", type = "Ring", zone = "Western Plaguelands Quests", reqLevel = 52, questID = 5944, choice = 5944 },
     [13474] = { name = "Farmer Dalson's Shotgun", source = "Locked Away", slot = "Ranged", type = "Gun", zone = "Western Plaguelands Quests", reqLevel = 52, questID = 5060 },
     [13475] = { name = "Dalson Family Wedding Ring", source = "Locked Away", slot = "Finger", type = "Ring", zone = "Western Plaguelands Quests", reqLevel = 52, questID = 5060 },
     [14022] = { name = "Barov Peasant Caller", source = "The Last Barov", slot = "Trinket", type = "Trinket", zone = "Western Plaguelands Quests", reqLevel = 52, questID = 5342, side = "Horde" },
@@ -2502,17 +2607,18 @@ SGJ.DungeonDB["Wetlands Quests"] = {
     [3558] = { name = "Fen Keeper Robe", source = "Blisters on the Land", slot = "Chest", type = "Cloth Armor", zone = "Wetlands Quests", reqLevel = 20, questID = 275, side = "Alliance", choice = 275 },
     [2949] = { name = "Mariner Boots", source = "Return the Statuette", slot = "Feet", type = "Leather Armor", zone = "Wetlands Quests", reqLevel = 20, questID = 286, side = "Alliance", choice = 286 },
     [2950] = { name = "Icicle Rod", source = "Return the Statuette", slot = "Two-Hand", type = "Staff", zone = "Wetlands Quests", reqLevel = 20, questID = 286, side = "Alliance", choice = 286 },
-    [281318] = { name = "Bouquet of Auberdine Flowers", source = "Bloom of the Heavens", slot = "Held In Off-hand", type = "Held In Off-hand", zone = "Wetlands Quests", reqLevel = 22, questID = 98208 },
-    [281309] = { name = "Razormaw Shorts", source = "Carnage", slot = "Legs", type = "Leather Armor", zone = "Wetlands Quests", reqLevel = 22, questID = 98283, choice = 98283 },
-    [281310] = { name = "Carnage Trousers", source = "Carnage", slot = "Legs", type = "Leather Armor", zone = "Wetlands Quests", reqLevel = 22, questID = 98283, choice = 98283 },
+    [281318] = { name = "Bouquet of Auberdine Flowers", source = "Bloom of the Heavens", slot = "Held In Off-hand", type = "Held In Off-hand", zone = "Wetlands Quests", reqLevel = 22, questID = 98208, side = "Alliance" },
+    [281309] = { name = "Razormaw Shorts", source = "Carnage", slot = "Legs", type = "Leather Armor", zone = "Wetlands Quests", reqLevel = 22, questID = 98283, side = "Alliance", choice = 98283 },
+    [281310] = { name = "Carnage Trousers", source = "Carnage", slot = "Legs", type = "Leather Armor", zone = "Wetlands Quests", reqLevel = 22, questID = 98283, side = "Alliance", choice = 98283 },
     [2943] = { name = "Eye of Paleth", source = "Cleansing the Eye", slot = "Held In Off-hand", type = "Held In Off-hand", zone = "Wetlands Quests", reqLevel = 22, questID = 293, side = "Alliance" },
     [3493] = { name = "Raptor's End", source = "Ormer's Revenge", slot = "Ranged", type = "Bow", zone = "Wetlands Quests", reqLevel = 22, questID = 296, side = "Alliance", choice = 296 },
     [3566] = { name = "Raptorbane Armor", source = "Ormer's Revenge", slot = "Chest", type = "Leather Armor", zone = "Wetlands Quests", reqLevel = 22, questID = 296, side = "Alliance", choice = 296 },
     [5246] = { name = "Excavation Rod", source = "Ormer's Revenge", slot = "Ranged", type = "Wand", zone = "Wetlands Quests", reqLevel = 22, questID = 296, side = "Alliance", choice = 296 },
+    [270039] = { name = "Raptorclaw Shoulders", source = "Ormer's Revenge", slot = "Shoulder", type = "Leather Armor", zone = "Wetlands Quests", reqLevel = 22, questID = 296, side = "Alliance", choice = 296 },
     [2913] = { name = "Silk Mantle of Gamn", source = "Uncovering the Past", slot = "Shoulder", type = "Cloth Armor", zone = "Wetlands Quests", reqLevel = 22, questID = 299, side = "Alliance" },
     [3209] = { name = "Ancient War Sword", source = "Defeat Nek'rosh", slot = "Two-Hand", type = "Two-Handed Sword", zone = "Wetlands Quests", reqLevel = 23, questID = 474, side = "Alliance", choice = 474 },
     [6194] = { name = "Barreling Reaper", source = "Defeat Nek'rosh", slot = "Main Hand", type = "One-Handed Axe", zone = "Wetlands Quests", reqLevel = 23, questID = 474, side = "Alliance", choice = 474 },
-    [287067] = { name = "Dragonmaw Skinflayer", source = "Defeat Nek'rosh", slot = "Thrown", type = "Thrown", zone = "Wetlands Quests", reqLevel = 23, questID = 474, side = "Alliance" },
+    [287067] = { name = "Dragonmaw Skinflayer", source = "Defeat Nek'rosh", slot = "Thrown", type = "Thrown", zone = "Wetlands Quests", reqLevel = 23, questID = 474, side = "Alliance", choice = 474 },
     [281306] = { name = "Flamescarred Spellbook", source = "Old Habits", slot = "Held In Off-hand", type = "Held In Off-hand", zone = "Wetlands Quests", reqLevel = 23, questID = 98223, side = "Alliance", choice = 98223 },
     [281307] = { name = "Dragonmaw Buckler", source = "Old Habits", slot = "Shield", type = "Shield", zone = "Wetlands Quests", reqLevel = 23, questID = 98223, side = "Alliance", choice = 98223 },
     [281304] = { name = "Prospector's Signet", source = "Understanding Our Present", slot = "Finger", type = "Ring", zone = "Wetlands Quests", reqLevel = 23, questID = 98216, side = "Alliance", choice = 98216 },
@@ -2526,9 +2632,9 @@ SGJ.DungeonDB["Wetlands Quests"] = {
     [2916] = { name = "Gold Lion Shield", source = "A Grim Task", slot = "Shield", type = "Shield", zone = "Wetlands Quests", reqLevel = 26, questID = 304, side = "Alliance", choice = 304 },
     [2917] = { name = "Tranquil Ring", source = "A Grim Task", slot = "Finger", type = "Ring", zone = "Wetlands Quests", reqLevel = 26, questID = 304, side = "Alliance", choice = 304 },
     [270050] = { name = "Fury Ring", source = "A Grim Task", slot = "Finger", type = "Ring", zone = "Wetlands Quests", reqLevel = 26, questID = 304, side = "Alliance", choice = 304 },
+    [4504] = { name = "Dwarven Guard Cloak", source = "The Thandol Span", slot = "Back", type = "Cloak", zone = "Wetlands Quests", reqLevel = 26, questID = 633, side = "Alliance", choice = 633 },
+    [4505] = { name = "Swampland Trousers", source = "The Thandol Span", slot = "Legs", type = "Cloth Armor", zone = "Wetlands Quests", reqLevel = 26, questID = 633, side = "Alliance", choice = 633 },
     [281258] = { name = "Essene's Hope", source = "Sentiments of the Lost", slot = "Neck", type = "Amulet", zone = "Wetlands Quests", reqLevel = 28, questID = 88758, side = "Alliance" },
-    [4504] = { name = "Dwarven Guard Cloak", source = "The Thandol Span", slot = "Back", type = "Cloak", zone = "Wetlands Quests", reqLevel = 28, questID = 633, side = "Alliance", choice = 633 },
-    [4505] = { name = "Swampland Trousers", source = "The Thandol Span", slot = "Legs", type = "Cloth Armor", zone = "Wetlands Quests", reqLevel = 28, questID = 633, side = "Alliance", choice = 633 },
 }
 
 SGJ.ZoneMeta["Winterspring Quests"] = { name = "Winterspring Quests", min = 50, world = true }
@@ -2543,16 +2649,22 @@ SGJ.DungeonDB["Winterspring Quests"] = {
     [15787] = { name = "Willow Band Hauberk", source = "High Chief Winterfall", slot = "Chest", type = "Mail Armor", zone = "Winterspring Quests", reqLevel = 52, questID = 5121, choice = 5121 },
     [16622] = { name = "Thornflinger", source = "Wildkin of Elune", slot = "Ranged", type = "Bow", zone = "Winterspring Quests", reqLevel = 52, questID = 4902, side = "Alliance", choice = 4902 },
     [16623] = { name = "Opaline Medallion", source = "Wildkin of Elune", slot = "Neck", type = "Amulet", zone = "Winterspring Quests", reqLevel = 52, questID = 4902, side = "Alliance", choice = 4902 },
-    [15704] = { name = "Hunter's Insignia Medal", source = "Past Endeavors", slot = "Neck", type = "Amulet", zone = "Winterspring Quests", reqLevel = 53, questID = 5057 },
+    [15704] = { name = "Hunter's Insignia Medal", source = "Past Endeavors", slot = "Neck", type = "Amulet", zone = "Winterspring Quests", reqLevel = 53, questID = 5057, side = "Horde" },
     [15782] = { name = "Beaststalker Blade", source = "Shy-Rotam", slot = "One-Hand", type = "One-Handed Sword", zone = "Winterspring Quests", reqLevel = 53, questID = 5056, side = "Horde", choice = 5056 },
     [15783] = { name = "Beasthunter Dagger", source = "Shy-Rotam", slot = "One-Hand", type = "Dagger", zone = "Winterspring Quests", reqLevel = 53, questID = 5056, side = "Horde", choice = 5056 },
     [15791] = { name = "Turquoise Sash", source = "The Crystal of Zin-Malor", slot = "Waist", type = "Cloth Armor", zone = "Winterspring Quests", reqLevel = 53, questID = 5253, side = "Alliance", choice = 5253 },
     [15792] = { name = "Plow Wood Spaulders", source = "The Crystal of Zin-Malor", slot = "Shoulder", type = "Leather Armor", zone = "Winterspring Quests", reqLevel = 53, questID = 5253, side = "Alliance", choice = 5253 },
     [15795] = { name = "Emerald Mist Gauntlets", source = "The Crystal of Zin-Malor", slot = "Hands", type = "Plate Armor", zone = "Winterspring Quests", reqLevel = 53, questID = 5253, side = "Alliance", choice = 5253 },
     [12631] = { name = "Fiery Plate Gauntlets", source = "Fiery Plate Gauntlets", slot = "Hands", type = "Plate Armor", zone = "Winterspring Quests", reqLevel = 55, questID = 5124 },
+    [281538] = { name = "Matriarch's Mantle", source = "Too Bad to Bear", slot = "Shoulder", type = "Leather Armor", zone = "Winterspring Quests", reqLevel = 55, questID = 97404, side = "Horde", choice = 97404 },
+    [281539] = { name = "Bear Fur Cowl", source = "Too Bad to Bear", slot = "Head", type = "Cloth Armor", zone = "Winterspring Quests", reqLevel = 55, questID = 97404, side = "Horde", choice = 97404 },
     [12757] = { name = "Breastplate of Bloodthirst", source = "Breastplate of Bloodthirst", slot = "Chest", type = "Leather Armor", zone = "Winterspring Quests", reqLevel = 57, questID = 5068 },
     [12752] = { name = "Cap of the Scarlet Savant", source = "Cap of the Scarlet Savant", slot = "Head", type = "Cloth Armor", zone = "Winterspring Quests", reqLevel = 57, questID = 5063 },
     [12756] = { name = "Leggings of Arcana", source = "Leggings of Arcana", slot = "Legs", type = "Leather Armor", zone = "Winterspring Quests", reqLevel = 57, questID = 5067 },
+    [275968] = { name = "Initiate's Signet of Ferocity", source = "A Ring of Gems", slot = "Finger", type = "Ring", zone = "Winterspring Quests", reqLevel = 60, questID = 97235, choice = 97235 },
+    [275969] = { name = "Initiate's Signet of Brilliance", source = "A Ring of Gems", slot = "Finger", type = "Ring", zone = "Winterspring Quests", reqLevel = 60, questID = 97235, choice = 97235 },
+    [275970] = { name = "Initiate's Signet of Resolve", source = "A Ring of Gems", slot = "Finger", type = "Ring", zone = "Winterspring Quests", reqLevel = 60, questID = 97235, choice = 97235 },
+    [275971] = { name = "Initiate's Signet of Vigilance", source = "A Ring of Gems", slot = "Finger", type = "Ring", zone = "Winterspring Quests", reqLevel = 60, questID = 97235, choice = 97235 },
 }
 
 SGJ.ZoneMeta["Zephras Isle Quests"] = { name = "Zephras Isle Quests", min = 1, world = true, race = "Skyborne" }
@@ -2841,7 +2953,7 @@ SGJ.QuestInfo[621] = { start = "Crank Fizzlebub", zone = "Stranglethorn Vale", x
 SGJ.QuestInfo[622] = { start = "Krazek", zone = "Stranglethorn Vale", x = 26.9, y = 77.2, level = 37, req = 32, step = 3, steps = 3 }
 SGJ.QuestInfo[628] = { start = "Drizzlik", zone = "Stranglethorn Vale", x = 28.3, y = 77.6, level = 38, req = 31, step = 3, steps = 3 }
 SGJ.QuestInfo[630] = { start = "Princess Poobah", zone = "Stranglethorn Vale", x = 38.5, y = 80.6, level = 51, req = 45, step = 2, steps = 2 }
-SGJ.QuestInfo[633] = { start = "Rhag Garmason", zone = "Wetlands", x = 49.9, y = 18.2, level = 31, req = 28, step = 3, steps = 4 }
+SGJ.QuestInfo[633] = { start = "Rhag Garmason", zone = "Wetlands", x = 49.9, y = 18.2, level = 31, req = 26, step = 3, steps = 4 }
 SGJ.QuestInfo[646] = { start = "Trollbane's Tomb", zone = "Arathi Highlands", x = 28.9, y = 59.6, level = 42, req = 32, step = 8, steps = 8 }
 SGJ.QuestInfo[648] = { start = "Homing Robot OOX-17/TN", zone = "Tanaris", x = 60.2, y = 64.7, level = 48, req = 43, step = 2, steps = 3 }
 SGJ.QuestInfo[656] = { start = "Theldurin the Lost", zone = "Badlands", x = 51.4, y = 76.9, level = 50, req = 30, step = 7, steps = 7 }
@@ -2939,7 +3051,7 @@ SGJ.QuestInfo[957] = { start = "Asterion", zone = "Darkshore", x = 44.2, y = 36.
 SGJ.QuestInfo[958] = { start = "Thundris Windweaver", zone = "Darkshore", x = 37.4, y = 40.1, level = 12, req = 9 }
 SGJ.QuestInfo[962] = { start = "Apothecary Zamah", zone = "Thunder Bluff", x = 22.8, y = 20.9, level = 18, req = 14 }
 SGJ.QuestInfo[963] = { start = "Cerellean Whiteclaw", zone = "Darkshore", x = 35.7, y = 43.7, level = 16, req = 11 }
-SGJ.QuestInfo[971] = { start = "Gerrig Bonegrip", zone = "Dun Morogh", x = 59.2, y = 22.0, level = 23, req = 10 }
+SGJ.QuestInfo[971] = { start = "Gerrig Bonegrip", zone = "Dun Morogh", x = 59.2, y = 22.0, level = 23, req = 18 }
 SGJ.QuestInfo[973] = { start = "Delgren the Purifier", zone = "Ashenvale", x = 26.2, y = 38.7, level = 24, req = 13, step = 5, steps = 9 }
 SGJ.QuestInfo[976] = { start = "Feero Ironhand", zone = "Ashenvale", x = 26.2, y = 38.9, level = 24, req = 19, step = 6, steps = 6 }
 SGJ.QuestInfo[981] = { start = "Balthule Shadowstrike", zone = "Darkshore", x = 55.0, y = 24.9, level = 31, req = 13, step = 9, steps = 9 }
@@ -3004,7 +3116,7 @@ SGJ.QuestInfo[1381] = { start = "Warug", zone = "Desolace", x = 75.0, y = 68.2, 
 SGJ.QuestInfo[1383] = { start = "Apothecary Faustin", zone = "Duskwood", x = 87.5, y = 35.2, level = 42, req = 37, step = 2, steps = 4 }
 SGJ.QuestInfo[1387] = { start = "Corporal Melkins", zone = "Desolace", x = 66.7, y = 10.9, level = 31, req = 30 }
 SGJ.QuestInfo[1393] = { start = "Galen Goodward", zone = "Swamp of Sorrows", x = 65.5, y = 18.2, level = 38, req = 30 }
-SGJ.QuestInfo[1394] = { start = "Parqual Fintallas", zone = "Undercity", x = 57.8, y = 65.4, level = 36, req = 25, step = 10, steps = 10 }
+SGJ.QuestInfo[1394] = { start = "Parqual Fintallas", zone = "Undercity", x = 57.8, y = 65.4, level = 36, req = 26, step = 10, steps = 10 }
 SGJ.QuestInfo[1427] = { start = "Katar", zone = "Swamp of Sorrows", x = 83.8, y = 80.4, level = 43, req = 35, step = 5, steps = 6 }
 SGJ.QuestInfo[1430] = { start = "Dar", zone = "Swamp of Sorrows", x = 44.7, y = 57.2, level = 44, req = 35 }
 SGJ.QuestInfo[1436] = { start = "Takata Steelblade", zone = "Desolace", x = 52.6, y = 54.4, level = 33, req = 30, step = 5, steps = 5 }
@@ -3015,7 +3127,7 @@ SGJ.QuestInfo[1467] = { start = "Kreldig Ungor", zone = "Desolace", x = 66.2, y 
 SGJ.QuestInfo[1475] = { start = "Brohann Caskbelly", zone = "Stormwind City", x = 69.5, y = 40.4, level = 50, req = 38, step = 7, steps = 7 }
 SGJ.QuestInfo[1486] = { start = "Nalpak", zone = "The Barrens", x = 46.0, y = 35.7, level = 17, req = 13 }
 SGJ.QuestInfo[1487] = { start = "Ebru", zone = "The Barrens", x = 46.0, y = 35.7, level = 21, req = 15 }
-SGJ.QuestInfo[1488] = { start = "Takata Steelblade", zone = "Desolace", x = 52.6, y = 54.4, level = 40, req = 25, step = 5, steps = 5 }
+SGJ.QuestInfo[1488] = { start = "Takata Steelblade", zone = "Desolace", x = 52.6, y = 54.4, level = 40, req = 26, step = 5, steps = 5 }
 SGJ.QuestInfo[1499] = { start = "Ruzan", zone = "Durotar", x = 42.6, y = 69.0, level = 4, req = 1, step = 2, steps = 4 }
 SGJ.QuestInfo[1503] = { start = "Thun'grim Firegaze", zone = "The Barrens", x = 57.2, y = 30.3, level = 10, req = 10, step = 4, steps = 4 }
 SGJ.QuestInfo[1526] = { start = "Telf Joolam", zone = "Durotar", x = 38.6, y = 59.0, level = 13, req = 10, step = 4, steps = 5 }
@@ -3384,7 +3496,7 @@ SGJ.QuestInfo[8249] = { start = "Fahrad", zone = "Alterac Mountains", x = 84.4, 
 SGJ.QuestInfo[8253] = { start = "Archmage Xylem", zone = "Azshara", x = 29.2, y = 40.2, level = 52, req = 50, step = 4, steps = 4 }
 SGJ.QuestInfo[8257] = { start = "Ogtinc", zone = "Azshara", x = 42.4, y = 42.6, level = 52, req = 50, step = 4, steps = 4 }
 SGJ.QuestInfo[8259] = { start = "Sagorne Creststrider", zone = "Orgrimmar", x = 38.6, y = 36.2, level = 60, req = 58 }
-SGJ.QuestInfo[8272] = { start = "Voggah Deathgrip", zone = "Alterac Mountains", x = 63.8, y = 60.5, level = 60, req = 51, step = 3, steps = 3 }
+SGJ.QuestInfo[8272] = { start = "Voggah Deathgrip", zone = "Alterac Mountains", x = 63.8, y = 60.5, level = 60, req = 58, step = 3, steps = 3 }
 SGJ.QuestInfo[8273] = { start = "Oran Snakewrithe", zone = "Undercity", x = 73.1, y = 32.8, level = 47, req = 42, step = 3, steps = 3 }
 SGJ.QuestInfo[8283] = { start = "Wanted Poster: Deathclasp", zone = "Silithus", x = 51.4, y = 38.3, level = 59, req = 54 }
 SGJ.QuestInfo[8306] = { start = "Commander Mar'alith", zone = "Silithus", x = 49.2, y = 34.2, level = 60, req = 58, step = 2, steps = 2 }
@@ -3687,6 +3799,9 @@ SGJ.QuestInfo[86576] = { start = "Maggran Earthbinder", zone = "Stonetalon Mount
 SGJ.QuestInfo[86585] = { start = "Mountaineer Ylva", zone = "Loch Modan", x = 31.8, y = 86.2, level = 17, req = 10 }
 SGJ.QuestInfo[86614] = { start = "Discarded Fishing Toolbox", zone = "Loch Modan", x = 48.0, y = 39.7, level = 20, req = 13 }
 SGJ.QuestInfo[86758] = { start = "Marek Ironheart", zone = "Loch Modan", x = 81.8, y = 61.8, level = 16, req = 12 }
+SGJ.QuestInfo[86777] = { start = "Korsa", zone = "Azshara", x = 63.0, y = 21.4, level = 53, req = 47, step = 1, steps = 6 }
+SGJ.QuestInfo[86813] = { start = "Elder Bramblesnap", zone = "Azshara", x = 41.6, y = 19.6, level = 53, req = 47, step = 7, steps = 7 }
+SGJ.QuestInfo[86814] = { start = "Gorn One Eye", zone = "Felwood", x = 65.2, y = 2.6, level = 55, req = 47, step = 5, steps = 6 }
 SGJ.QuestInfo[87451] = { start = "an item: Carved Stone Trinket", level = 55, req = 45 }
 SGJ.QuestInfo[87494] = { start = "an item: Crystal Infused Scale", level = 55, req = 45 }
 SGJ.QuestInfo[88758] = { start = "Essene Villard", zone = "Wetlands", x = 51.4, y = 9.0, level = 33, req = 28, step = 3, steps = 3 }
@@ -3694,6 +3809,7 @@ SGJ.QuestInfo[88813] = { level = 55, req = 47 }
 SGJ.QuestInfo[89013] = { start = "Berdun Cliffbrew", zone = "Azshara", x = 12.5, y = 77.3, level = 48, req = 45 }
 SGJ.QuestInfo[89037] = { level = 52, req = 47 }
 SGJ.QuestInfo[89053] = { level = 55, req = 47 }
+SGJ.QuestInfo[90854] = { start = "Zet'gan", zone = "Mount Hyjal", x = 13.8, y = 54.8, level = 57, req = 54 }
 SGJ.QuestInfo[91285] = { start = "Breton Samuels", zone = "Tirisfal Glades", x = 21.8, y = 45.2, level = 11, req = 7, step = 1, steps = 2 }
 SGJ.QuestInfo[91316] = { start = "Jorin Croge", zone = "Tirisfal Glades", x = 22.6, y = 44.8, level = 11, req = 8 }
 SGJ.QuestInfo[91531] = { start = "Ag'tor Bloodfist", zone = "Azshara", x = 22.3, y = 51.4, level = 55, req = 44 }
@@ -3701,11 +3817,15 @@ SGJ.QuestInfo[91548] = { start = "Zevrost", zone = "Orgrimmar", x = 48.3, y = 45
 SGJ.QuestInfo[91610] = { start = "Kurll", zone = "Azshara", x = 21.9, y = 52.0, level = 48, req = 45 }
 SGJ.QuestInfo[91611] = { level = 56, req = 50 }
 SGJ.QuestInfo[91685] = { start = "Izvi Gildfizz", zone = "Azshara", x = 22.4, y = 51.8, level = 54, req = 45, step = 2, steps = 2 }
+SGJ.QuestInfo[91696] = { start = "Barkskin Matriarch", zone = "Mount Hyjal", x = 31.6, y = 58.4, level = 58, req = 54 }
 SGJ.QuestInfo[91777] = { start = "Marshal Dughan", zone = "Elwynn Forest", x = 42.2, y = 65.8, level = 7, req = 1, step = 8, steps = 8 }
 SGJ.QuestInfo[91794] = { start = "Kal'tinzan", zone = "Mount Hyjal", x = 13.7, y = 53.0, level = 59, req = 54 }
 SGJ.QuestInfo[91923] = { start = "Thylaen", zone = "Mount Hyjal", x = 54.7, y = 84.5, level = 57, req = 54 }
+SGJ.QuestInfo[92065] = { start = "Gatekeeper Rageroar", zone = "Azshara", x = 42.2, y = 20.2, level = 60, req = 47, step = 6, steps = 6 }
 SGJ.QuestInfo[92066] = { level = 55, req = 47 }
 SGJ.QuestInfo[92069] = { start = "Ogtinc", zone = "Azshara", x = 42.3, y = 42.7, level = 58, req = 45 }
+SGJ.QuestInfo[92070] = { start = "an item: Feathered Charm Necklace", zone = "Azshara", level = 55, req = 47 }
+SGJ.QuestInfo[92189] = { start = "Trigg Ironhand", zone = "Mount Hyjal", x = 15.8, y = 50.7, level = 57, req = 54 }
 SGJ.QuestInfo[92329] = { level = 60, req = 54 }
 SGJ.QuestInfo[92401] = { start = "Tabitha Heartweaver", zone = "Silverpine Forest", x = 44.4, y = 42.8, level = 22, req = 15 }
 SGJ.QuestInfo[92421] = { start = "Morbin Lightbane", zone = "Undercity", x = 57.8, y = 89.8, level = 22, req = 15 }
@@ -3750,6 +3870,7 @@ SGJ.QuestInfo[93128] = { level = 42, req = 35, step = 3, steps = 3 }
 SGJ.QuestInfo[93165] = { start = "Vayn Moongaze", zone = "Zephras Isle", x = 63.8, y = 36.0, level = 13, req = 8 }
 SGJ.QuestInfo[93172] = { start = "Strange Hermit", zone = "Zephras Isle", x = 54.0, y = 39.0, level = 13, req = 8 }
 SGJ.QuestInfo[93196] = { level = 42, req = 35, step = 13, steps = 13 }
+SGJ.QuestInfo[93269] = { start = "Innkeeper Vizzie", zone = "Winterspring", x = 61.2, y = 38.8, level = 58, req = 56, step = 3, steps = 3 }
 SGJ.QuestInfo[93318] = { start = "Bounty Available: Vulgara the Insatiable!", zone = "Zephras Isle", x = 43.4, y = 45.8, level = 9, req = 4 }
 SGJ.QuestInfo[93320] = { start = "Valennia Stormfist", zone = "Zephras Isle", x = 66.2, y = 76.6, level = 11, req = 6 }
 SGJ.QuestInfo[93383] = { level = 57, req = 54, step = 4, steps = 4 }
@@ -3760,9 +3881,11 @@ SGJ.QuestInfo[93574] = { start = "an item: Corpsefeeder's Carapace", level = 45,
 SGJ.QuestInfo[93606] = { start = "Kog'thug the Brave", zone = "Shen'dralas", x = 72.6, y = 31.3, level = 45, req = 35 }
 SGJ.QuestInfo[93609] = { start = "an item: Forlorn Necklace", level = 45, req = 35 }
 SGJ.QuestInfo[93615] = { start = "Shalla'kal", zone = "Mount Hyjal", x = 31.5, y = 50.4, level = 57, req = 54 }
+SGJ.QuestInfo[93617] = { start = "Kala'th", zone = "Mount Hyjal", x = 28.7, y = 43.0, level = 57, req = 54 }
 SGJ.QuestInfo[93739] = { start = "Thrall", zone = "Orgrimmar", x = 32.0, y = 37.8, level = 13, req = 7, step = 6, steps = 6 }
 SGJ.QuestInfo[93746] = { start = "Ayessa Dawnsinger", zone = "Zephras Isle", x = 59.0, y = 79.6, level = 9, req = 4 }
 SGJ.QuestInfo[93797] = { start = "Belann Windwood", zone = "Zephras Isle", x = 62.8, y = 77.4, level = 10, req = 10, step = 2, steps = 2 }
+SGJ.QuestInfo[93848] = { start = "Tiala Whitemane", zone = "Mount Hyjal", x = 68.8, y = 50.6, level = 60, req = 54 }
 SGJ.QuestInfo[93963] = { start = "Highlord Bolvar Fordragon", zone = "Stormwind City", x = 78.0, y = 18.0, level = 13, req = 7, step = 6, steps = 6 }
 SGJ.QuestInfo[93971] = { start = "an item: Farholde Scouting Report", level = 45, req = 36 }
 SGJ.QuestInfo[94003] = { start = "Seena Skybreaker", zone = "Zephras Isle", x = 59.8, y = 72.8, level = 10, req = 10 }
@@ -3787,15 +3910,17 @@ SGJ.QuestInfo[95027] = { level = 57, req = 54 }
 SGJ.QuestInfo[95063] = { start = "Jezap Jinglesprocket", zone = "Riverglades", x = 65.6, y = 21.4, level = 45, req = 36, step = 11, steps = 11 }
 SGJ.QuestInfo[95064] = { start = "Watcher Cornelius", zone = "Riverglades", x = 59.5, y = 63.9, level = 39, req = 36 }
 SGJ.QuestInfo[95066] = { start = "Watcher Cornelius", zone = "Riverglades", x = 59.5, y = 63.9, level = 39, req = 36 }
+SGJ.QuestInfo[95107] = { start = "Elder Mistpaw", zone = "Mount Hyjal", x = 21.8, y = 79.0, level = 58, req = 54 }
 SGJ.QuestInfo[95120] = { start = "WANTED!", zone = "Riverglades", x = 78.5, y = 53.9, level = 42, req = 36 }
 SGJ.QuestInfo[95126] = { start = "Ott", zone = "Hillsbrad Foothills", x = 60.4, y = 26.0, level = 25, req = 20 }
 SGJ.QuestInfo[95140] = { start = "Lumina Windsinger", zone = "Silverpine Forest", x = 43.2, y = 41.0, level = 26, req = 20 }
 SGJ.QuestInfo[95161] = { start = "Orphan Matron Nightingale", zone = "Stormwind City", x = 47.2, y = 38.4, level = 22, req = 15, step = 2, steps = 2 }
-SGJ.QuestInfo[95195] = { start = "an item: Bloodied Insignia", level = 22, req = 16 }
-SGJ.QuestInfo[95216] = { start = "Theodore Griffs", zone = "Undercity", x = 46.6, y = 72.0, level = 22, req = 16 }
-SGJ.QuestInfo[95250] = { start = "Captain Truman", zone = "Ruins of Lordaeron", level = 21, req = 16 }
+SGJ.QuestInfo[95195] = { start = "an item: Bloodied Insignia", level = 22, req = 15 }
+SGJ.QuestInfo[95216] = { start = "Theodore Griffs", zone = "Undercity", x = 46.6, y = 72.0, level = 22, req = 15 }
+SGJ.QuestInfo[95250] = { start = "Captain Truman", zone = "Ruins of Lordaeron", level = 21, req = 15 }
 SGJ.QuestInfo[95264] = { start = "Sully McCleary", zone = "Dustwallow Marsh", x = 63.4, y = 42.2, level = 53, req = 48 }
 SGJ.QuestInfo[95267] = { start = "Argo Brinewhistle", zone = "Riverglades", x = 79.9, y = 52.5, level = 42, req = 38 }
+SGJ.QuestInfo[95273] = { start = "Fennar Mossmane", zone = "Mount Hyjal", x = 20.2, y = 78.0, level = 59, req = 54 }
 SGJ.QuestInfo[95316] = { start = "Curious Crow", zone = "Mount Hyjal", x = 48.2, y = 85.7, level = 57, req = 54 }
 SGJ.QuestInfo[95318] = { start = "Felflick", zone = "Mount Hyjal", x = 49.4, y = 77.1, level = 57, req = 54, step = 1, steps = 2 }
 SGJ.QuestInfo[95384] = { start = "an item: Item 213127", level = 40, req = 32 }
@@ -3809,8 +3934,10 @@ SGJ.QuestInfo[95615] = { start = "Sister Rowland", zone = "Riverglades", x = 61.
 SGJ.QuestInfo[95646] = { start = "Rethiel the Greenwarden", zone = "Wetlands", x = 56.2, y = 40.4, level = 31, req = 24 }
 SGJ.QuestInfo[95682] = { start = "Deathstalker Agent", zone = "Wetlands", x = 51.4, y = 59.2, level = 31, req = 24, step = 2, steps = 2 }
 SGJ.QuestInfo[95697] = { start = "Borstan", zone = "Orgrimmar", x = 57.4, y = 53.4, level = 31, req = 24 }
+SGJ.QuestInfo[95769] = { start = "Kal'tinzan", zone = "Mount Hyjal", x = 13.8, y = 53.1, level = 57, req = 54 }
 SGJ.QuestInfo[95776] = { start = "Commander Aggro'gosh", zone = "Stranglethorn Vale", x = 32.1, y = 28.8, level = 38, req = 30 }
 SGJ.QuestInfo[95789] = { start = "Krazek", zone = "Stranglethorn Vale", x = 27.0, y = 77.2, level = 40, req = 34 }
+SGJ.QuestInfo[95790] = { level = 60, req = 55 }
 SGJ.QuestInfo[95791] = { start = "Krazek", zone = "Stranglethorn Vale", x = 27.0, y = 77.2, level = 40, req = 34 }
 SGJ.QuestInfo[95795] = { level = 31, req = 24 }
 SGJ.QuestInfo[95798] = { start = "Loremaster Dibbs", zone = "Hillsbrad Foothills", x = 50.5, y = 57.2, level = 40, req = 30 }
@@ -3834,8 +3961,9 @@ SGJ.QuestInfo[96077] = { level = 58, req = 54 }
 SGJ.QuestInfo[96078] = { start = "Kin'weelay", zone = "Stranglethorn Vale", x = 32.2, y = 27.8, level = 40, req = 30 }
 SGJ.QuestInfo[96130] = { start = "Yaw Sharpmane", zone = "Mulgore", x = 46.8, y = 59.6, level = 5, req = 4 }
 SGJ.QuestInfo[96252] = { start = "Phoebe Highfeather", zone = "Mount Hyjal", x = 54.4, y = 63.8, level = 58, req = 55 }
-SGJ.QuestInfo[96260] = { start = "Yorn Grimtotem", zone = "Mulgore", x = 32.4, y = 20.0, level = 30, req = 23 }
-SGJ.QuestInfo[96261] = { start = "Muln Earthfury", zone = "Mulgore", x = 33.4, y = 22.4, level = 31, req = 23 }
+SGJ.QuestInfo[96260] = { start = "Yorn Grimtotem", zone = "Mulgore", x = 32.4, y = 20.0, level = 29, req = 23 }
+SGJ.QuestInfo[96261] = { start = "Muln Earthfury", zone = "Mulgore", x = 33.4, y = 22.4, level = 30, req = 23 }
+SGJ.QuestInfo[96322] = { start = "Felflick", zone = "Mount Hyjal", x = 48.6, y = 73.5, level = 58, req = 54 }
 SGJ.QuestInfo[96332] = { start = "Sergeant Ulka", zone = "Dustwallow Marsh", x = 70.3, y = 19.0, level = 53, req = 48 }
 SGJ.QuestInfo[96334] = { start = "Sergeant Ulka", zone = "Dustwallow Marsh", x = 70.3, y = 19.0, level = 53, req = 48 }
 SGJ.QuestInfo[96381] = { start = "Sully McCleary", zone = "Dustwallow Marsh", x = 63.4, y = 42.2, level = 53, req = 48 }
@@ -3843,7 +3971,10 @@ SGJ.QuestInfo[96393] = { start = "Earthseer Farsen", zone = "Dun Morogh", x = 64
 SGJ.QuestInfo[96394] = { start = "Afadra Dunwall", zone = "Ironforge", x = 33.0, y = 48.0, level = 15, req = 10 }
 SGJ.QuestInfo[96395] = { start = "Ghostly Attendant", zone = "The Hall of Thanes", level = 15, req = 10 }
 SGJ.QuestInfo[96403] = { start = "Thom Filch", zone = "Ironforge", x = 32.4, y = 44.8, level = 15, req = 10 }
+SGJ.QuestInfo[96558] = { start = "Veteran of the Third War", zone = "Mount Hyjal", x = 27.5, y = 50.9, level = 60, req = 56 }
 SGJ.QuestInfo[96609] = { start = "Arille Azuregaze", zone = "Alterac Mountains", x = 18.4, y = 65.8, level = 52, req = 44 }
+SGJ.QuestInfo[96674] = { start = "Mirt", zone = "Mount Hyjal", x = 15.9, y = 52.7, level = 56, req = 54 }
+SGJ.QuestInfo[96676] = { start = "Master Mathias Shaw", zone = "Stormwind City", x = 78.3, y = 70.7, level = 59, req = 54 }
 SGJ.QuestInfo[96800] = { start = "Magus Olvek", zone = "Alterac Mountains", x = 9.8, y = 63.0, level = 38, req = 30 }
 SGJ.QuestInfo[96812] = { start = "Sergeant Danneth", zone = "Blasted Lands", x = 65.1, y = 15.5, level = 54, req = 45 }
 SGJ.QuestInfo[96983] = { start = "Yashiro", zone = "Mount Hyjal", x = 49.4, y = 32.7, level = 60, req = 56, step = 2, steps = 2 }
@@ -3853,32 +3984,40 @@ SGJ.QuestInfo[96987] = { level = 33, req = 24 }
 SGJ.QuestInfo[96988] = { start = "Doctor Martin Felben", zone = "Undercity", x = 46.6, y = 74.4, level = 33, req = 24 }
 SGJ.QuestInfo[96999] = { start = "Zet'gan", zone = "Mount Hyjal", x = 13.9, y = 54.6, level = 58, req = 54, step = 2, steps = 2 }
 SGJ.QuestInfo[97003] = { start = "Gur'ak", zone = "The Barrens", x = 52.6, y = 29.0, level = 21, req = 15 }
+SGJ.QuestInfo[97007] = { start = "Royal Overseer Bauhaus", zone = "Undercity", x = 69.8, y = 43.2, level = 57, req = 54 }
+SGJ.QuestInfo[97010] = { start = "Maerion Thaelemaches", zone = "Mount Hyjal", x = 63.4, y = 26.1, level = 59, req = 56 }
 SGJ.QuestInfo[97029] = { req = 1 }
 SGJ.QuestInfo[97048] = { level = 38, req = 30 }
 SGJ.QuestInfo[97049] = { start = "Chemist Fuely", zone = "Undercity", x = 47.7, y = 73.3, level = 60, req = 55 }
-SGJ.QuestInfo[97223] = { start = "Xar'Ti", zone = "Durotar", x = 55.2, y = 75.4, level = 8, req = 5 }
+SGJ.QuestInfo[97169] = { start = "Eldrun Stormbreaker", zone = "Ironforge", x = 47.4, y = 13.4, level = 60, req = 58, step = 2, steps = 2 }
+SGJ.QuestInfo[97223] = { start = "Xar'Ti", zone = "Durotar", x = 55.2, y = 75.4, level = 9, req = 5 }
 SGJ.QuestInfo[97225] = { start = "Master Vornal", zone = "Durotar", x = 55.8, y = 74.4, level = 9, req = 4 }
+SGJ.QuestInfo[97235] = { start = "Nelanna Keeneye", zone = "Winterspring", x = 52.8, y = 40.4, level = 60, req = 60 }
 SGJ.QuestInfo[97250] = { start = "Grunt Logmar", zone = "The Barrens", x = 44.6, y = 59.2, level = 23, req = 18 }
 SGJ.QuestInfo[97257] = { start = "Olariaan Swiftburn", zone = "Zephras Isle", x = 51.2, y = 86.0, level = 10, req = 10, step = 2, steps = 2 }
 SGJ.QuestInfo[97265] = { start = "Aka'rai", zone = "Desolace", x = 25.2, y = 67.2, level = 33, req = 28 }
-SGJ.QuestInfo[97282] = { start = "Rezlak", zone = "Durotar", x = 46.4, y = 23.0, level = 11, req = 7, step = 2, steps = 2 }
-SGJ.QuestInfo[97290] = { start = "Unfinished Abomination", zone = "Undercity", x = 46.0, y = 62.2, level = 21, req = 16, step = 3, steps = 5 }
+SGJ.QuestInfo[97271] = { start = "Griniblix the Spectator", zone = "Feralas", x = 61.8, y = 30.0, level = 60, req = 55 }
+SGJ.QuestInfo[97282] = { start = "Rezlak", zone = "Durotar", x = 46.4, y = 23.0, level = 10, req = 6, step = 2, steps = 2 }
+SGJ.QuestInfo[97290] = { start = "Unfinished Abomination", zone = "Undercity", x = 46.0, y = 62.2, level = 21, req = 15, step = 3, steps = 5 }
 SGJ.QuestInfo[97326] = { start = "Thra", zone = "Orgrimmar", x = 36.8, y = 29.0, level = 15, req = 5 }
 SGJ.QuestInfo[97332] = { start = "Wharfmaster Lozgil", zone = "Stranglethorn Vale", x = 26.3, y = 73.5, level = 41, req = 36, step = 3, steps = 3 }
 SGJ.QuestInfo[97378] = { start = "Melor Stonehoof", zone = "Thunder Bluff", x = 61.3, y = 80.6, level = 50, req = 45 }
+SGJ.QuestInfo[97404] = { start = "Sarna Brownhorn", zone = "Winterspring", x = 58.2, y = 12.8, level = 59, req = 55 }
 SGJ.QuestInfo[97405] = { level = 44, req = 38 }
 SGJ.QuestInfo[97411] = { level = 60, req = 58 }
+SGJ.QuestInfo[97447] = { start = "Deliana", zone = "Ironforge", x = 43.4, y = 51.4, level = 60, req = 58 }
 SGJ.QuestInfo[97490] = { start = "Umaron Stragarelm", zone = "Winterspring", x = 61.8, y = 38.2, level = 60, req = 56 }
 SGJ.QuestInfo[97558] = { start = "Shelene Rhobart", zone = "Tirisfal Glades", x = 65.4, y = 60.0, level = 11, req = 6 }
 SGJ.QuestInfo[97821] = { start = "an item: Mirage Mirror", level = 42, req = 37 }
 SGJ.QuestInfo[97987] = { level = 57, req = 53, step = 3, steps = 3 }
+SGJ.QuestInfo[97988] = { start = "Adon", zone = "Eastern Plaguelands", x = 50.8, y = 11.6, level = 57, req = 53 }
 SGJ.QuestInfo[98025] = { start = "WANTED: Murkdeep!", zone = "Darkshore", x = 37.2, y = 44.2, level = 13, req = 10 }
-SGJ.QuestInfo[98027] = { start = "Gleaming Crescent Pendant", zone = "Ashenvale", x = 63.0, y = 71.5, level = 29, req = 25 }
+SGJ.QuestInfo[98027] = { start = "Gleaming Crescent Pendant", zone = "Ashenvale", x = 63.0, y = 71.5, level = 26, req = 22 }
 SGJ.QuestInfo[98028] = { start = "an item: Clouded Water Globe", level = 21, req = 17 }
 SGJ.QuestInfo[98071] = { start = "Brewmeister Bilger", zone = "Hillsbrad Foothills", x = 52.0, y = 58.6, level = 27, req = 23 }
 SGJ.QuestInfo[98093] = { start = "Sulhasa", zone = "The Barrens", x = 47.8, y = 77.6, level = 23, req = 18 }
 SGJ.QuestInfo[98095] = { level = 25, req = 19, step = 2, steps = 2 }
-SGJ.QuestInfo[98156] = { level = 31, req = 27, step = 2, steps = 2 }
+SGJ.QuestInfo[98156] = { level = 29, req = 24, step = 2, steps = 2 }
 SGJ.QuestInfo[98191] = { level = 25, req = 20, step = 8, steps = 8 }
 SGJ.QuestInfo[98203] = { start = "Qujo", zone = "The Hinterlands", x = 77.9, y = 77.9, level = 49, req = 45 }
 SGJ.QuestInfo[98205] = { start = "Drazzit Dripvalve", zone = "Dustwallow Marsh", x = 41.0, y = 75.7, level = 44, req = 39 }
@@ -3893,13 +4032,19 @@ SGJ.QuestInfo[98310] = { start = "Prospector Whelgar", zone = "Wetlands", x = 38
 SGJ.QuestInfo[98326] = { start = "Gretta Ganter", zone = "Dun Morogh", x = 31.4, y = 44.6, level = 9, req = 5 }
 SGJ.QuestInfo[98403] = { start = "Tallonkai Swiftroot", zone = "Teldrassil", x = 55.4, y = 56.8, level = 12, req = 4, step = 2, steps = 2 }
 SGJ.QuestInfo[98435] = { start = "Mull Thunderhorn", zone = "Mulgore", x = 48.4, y = 60.4, level = 10, req = 4, step = 7, steps = 7 }
-SGJ.QuestInfo[98545] = { start = "Leonid Barthalomew the Revered", zone = "Tirisfal Glades", x = 22.0, y = 44.8, level = 13, req = 10, step = 3, steps = 3 }
+SGJ.QuestInfo[98545] = { start = "Leonid Barthalomew the Revered", zone = "Tirisfal Glades", x = 22.0, y = 44.8, level = 12, req = 10, step = 3, steps = 3 }
 SGJ.QuestInfo[98823] = { start = "Bashana Runetotem", zone = "Thunder Bluff", x = 70.8, y = 33.8, level = 31, req = 24, step = 2, steps = 2 }
 SGJ.QuestInfo[98824] = { start = "Prospector Whelgar", zone = "Wetlands", x = 38.8, y = 52.2, level = 31, req = 24, step = 2, steps = 2 }
-SGJ.QuestInfo[99052] = { start = "Orgnil Soulscar", zone = "Durotar", x = 52.2, y = 43.2, level = 12, req = 10 }
-SGJ.QuestInfo[99053] = { start = "Sentinel Lynessa Duskblossom", zone = "Teldrassil", x = 44.6, y = 58.9, level = 9, req = 4 }
-SGJ.QuestInfo[99082] = { start = "Baine Bloodhoof", zone = "Mulgore", x = 47.4, y = 60.2, level = 9, req = 4, step = 5, steps = 5 }
+SGJ.QuestInfo[98969] = { start = "Loren Ravenlock", zone = "Mount Hyjal", x = 68.6, y = 47.8, level = 60, req = 60 }
+SGJ.QuestInfo[98970] = { start = "Loren Ravenlock", zone = "Mount Hyjal", x = 68.6, y = 47.8, level = 60, req = 60 }
+SGJ.QuestInfo[98974] = { start = "Loren Ravenlock", zone = "Mount Hyjal", x = 68.6, y = 47.8, level = 60, req = 60 }
+SGJ.QuestInfo[98981] = { start = "Loren Ravenlock", zone = "Mount Hyjal", x = 68.6, y = 47.8, level = 60, req = 60 }
+SGJ.QuestInfo[99052] = { start = "Orgnil Soulscar", zone = "Durotar", x = 52.2, y = 43.2, level = 11, req = 8 }
+SGJ.QuestInfo[99053] = { start = "Sentinel Lynessa Duskblossom", zone = "Teldrassil", x = 44.6, y = 58.9, level = 10, req = 4 }
+SGJ.QuestInfo[99082] = { start = "Baine Bloodhoof", zone = "Mulgore", x = 47.4, y = 60.2, level = 11, req = 4, step = 5, steps = 5 }
 SGJ.QuestInfo[99123] = { start = "Pal'juh", zone = "Durotar", x = 46.2, y = 78.6, level = 8, req = 4 }
 SGJ.QuestInfo[99130] = { start = "Remy \"Two Times\"", zone = "Elwynn Forest", x = 42.2, y = 67.2, level = 7, req = 4 }
-SGJ.QuestInfo[99156] = { start = "Deathguard Linnea", zone = "Tirisfal Glades", x = 65.4, y = 60.2, level = 13, req = 6, step = 2, steps = 2 }
+SGJ.QuestInfo[99156] = { start = "Deathguard Linnea", zone = "Tirisfal Glades", x = 65.4, y = 60.2, level = 13, req = 10, step = 2, steps = 2 }
 SGJ.QuestInfo[99161] = { start = "Father Gavin", zone = "Dun Morogh", x = 57.6, y = 44.8, level = 8, req = 5 }
+SGJ.QuestInfo[99187] = { start = "Knight of Mourning", zone = "Tirisfal Glades", x = 17.6, y = 67.4, level = 58, req = 50, step = 2, steps = 2 }
+SGJ.QuestInfo[99670] = { start = "Tiala Whitemane", zone = "Mount Hyjal", x = 68.8, y = 50.6, level = 60, req = 54 }

@@ -1,5 +1,17 @@
 # Sharpie's Gear Judge [Roadmap] - Version History
 
+## 🚀 v3.7.2
+
+### ✨ New
+- **33 more quests with gear rewards (WoW Forever):** mostly level 54-60 quests in Mount Hyjal, plus Azshara, Blackmaw Hold, Winterspring and a few others.
+- **Hyjal Summit row (WoW Forever):** the Tier 1 helms and shoulders you get by turning in a corrupted piece from the raid.
+
+### 🐛 Fixes
+- **Missing quest rewards (WoW Forever):** 19 quests now list all their gear. 24 items were missing, such as Voone's Vice Grips, Fordring's Seal and Conqueror's Pendant.
+- **Wrong faction (WoW Forever):** 17 quests that only one faction can do no longer show to the other.
+- **Levels (WoW Forever):** corrected the level of 20 quests, so they show up at the right time.
+- **Pick one reward (WoW Forever):** 11 quests now say that you choose one of their rewards.
+
 ## 🚀 v3.7.1
 
 ### 🐛 Fixes
