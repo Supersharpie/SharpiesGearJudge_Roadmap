@@ -234,6 +234,7 @@ L["|cff00ccffSGJ:|r Waiting for server data (%d items)... Retrying automatically
 L["|cff00ccffSGJ:|r The Leveling Guide is still loading. Try again in a moment."] = "|cff00ccffSGJ:|r Le Leveling Guide est encore en cours de chargement. Réessayez dans un instant."
 L["|cff00ccffSGJ:|r Search for %s in the Buy tab to buy it."] = "|cff00ccffSGJ:|r Recherchez %s dans l'onglet Acheter pour l'acheter."
 L["|cff00ccffSGJ:|r Search for %s in TSM's Browse tab to buy it."] = "|cff00ccffSGJ:|r Recherchez %s dans l'onglet Parcourir de TSM pour l'acheter."
+L["|cff00ccffSGJ:|r Search for %s in ForeverForge's Browse tab to buy it."] = "|cff00ccffSGJ:|r Recherchez %s dans l'onglet Browse de ForeverForge pour l'acheter."
 L["TSM: open Advanced Item Search first to search this exact suffix."] = "TSM : ouvrez d'abord la recherche avancée d'objets pour chercher ce suffixe exact."
 L["|cff999999Pick a dungeon from the leaderboard|r"] = "|cff999999Choisissez un donjon dans le classement|r"
 L["|cffff0000(IGNORED)|r"] = "|cffff0000(IGNORÉ)|r"

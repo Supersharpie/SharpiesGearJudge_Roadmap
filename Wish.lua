@@ -564,6 +564,23 @@ local function DaylightAH()
     return nil
 end
 
+-- ForeverForge Auction's window, when it's the one on screen (it parks the game's window off screen,
+-- still open, while its own is up; its BLIZZARD UI button swaps back).
+local function ForgeAH()
+    local A = _G.ForeverForgeAuction
+    local w = type(A) == "table" and type(A.Window) == "table" and A.Window or nil
+    local f = w and w.frame
+    if not (type(f) == "table" and f.IsShown and f:IsShown()) then return nil end
+    local ok, hidden = pcall(w.IsBlizzardHidden, w)
+    if ok and hidden == false then return nil end
+    return f
+end
+
+-- The window the panel docks to: Daylight UI's or ForeverForge's (each hides the game's), else the game's.
+local function AHHost()
+    return DaylightAH() or ForgeAH() or AuctionHouseFrame
+end
+
 
 local function OpenHit(w, scorer)
     local hits = ScoredHits(w, scorer)
@@ -590,6 +607,25 @@ local function OpenHit(w, scorer)
     -- The game's Buy view is hidden under Daylight UI's window: say what to search for there.
     if DaylightAH() then
         print(string.format(L["|cff00ccffSGJ:|r Search for %s in the Buy tab to buy it."], link))
+        return
+    end
+    -- ForeverForge: open its Browse tab and search the name the link shows (suffix included), as its
+    -- own Movers view does. If that can't run, say what to search for.
+    if ForgeAH() then
+        local fw = _G.ForeverForgeAuction.Window
+        local name = link:match("|h%[(.-)%]|h") or GetItemInfo(link)
+        local done = false
+        if name and name ~= "" then
+            done = pcall(function()
+                if fw:Current() ~= "browse" then fw:Select("browse") end
+                local page = fw.pages and fw.pages.browse
+                if not (page and page.view and page.view.SearchFor) then error("no Browse search") end
+                page.view:SearchFor(name)
+            end)
+        end
+        if not done then
+            print(string.format(L["|cff00ccffSGJ:|r Search for %s in ForeverForge's Browse tab to buy it."], link))
+        end
         return
     end
     local f = AuctionHouseFrame
@@ -761,7 +797,7 @@ end
 
 -- Beside whichever Auction House window is on screen: the game's, or Daylight UI's (which hides the
 -- game's), so the panel isn't parented to either and is hidden when the Auction House closes.
-local ahWatch, ahFloating, ahTSM, ahScale = nil, false, false, 1
+local ahWatch, ahFloating, ahTSM, ahScale, ahHost = nil, false, false, 1, nil
 -- The panel takes the host window's scale, so a window scaled on its own (BlizzMove) scales the panel's text too.
 local function SetAHScale(s)
     if not (s and s > 0) then s = 1 end
@@ -795,7 +831,8 @@ local function AnchorAH()
     ahTSM = TSMAH()
     if ahTSM then FloatAH(); return end
     ahFloating = false
-    local host = DaylightAH() or AuctionHouseFrame
+    local host = AHHost()
+    ahHost = host
     if not host then return end
     SetAHScale(HostScale(host))
     local strata, level = host:GetFrameStrata(), tonumber(host:GetFrameLevel()) or 0
@@ -890,8 +927,10 @@ function Roadmap.ShowWishAH(retried)
         ahWatch = C_Timer.NewTicker(0.5, function()
             if not AHS.open then return end
             if ahTSM ~= TSMAH() then AnchorAH(); return end
+            -- ForeverForge's BLIZZARD UI button (or its window opening late) swapped the window on screen
+            if not ahFloating and AHHost() ~= ahHost then AnchorAH(); return end
             -- the Auction House window was scaled (BlizzMove's scroll wheel): follow it
-            if not ahFloating and math.abs(HostScale(DaylightAH() or AuctionHouseFrame) - ahScale) > 0.001 then AnchorAH() end
+            if not ahFloating and math.abs(HostScale(AHHost()) - ahScale) > 0.001 then AnchorAH() end
         end)
     end
 end

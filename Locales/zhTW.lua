@@ -236,6 +236,7 @@ L["|cff00ccffSGJ:|r Waiting for server data (%d items)... Retrying automatically
 L["|cff00ccffSGJ:|r The Leveling Guide is still loading. Try again in a moment."] = "|cff00ccffSGJ:|r Leveling Guide 仍在載入中，請稍後再試。"
 L["|cff00ccffSGJ:|r Search for %s in the Buy tab to buy it."] = "|cff00ccffSGJ:|r 在購買分頁搜尋 %s 即可購買。"
 L["|cff00ccffSGJ:|r Search for %s in TSM's Browse tab to buy it."] = "|cff00ccffSGJ:|r 在 TSM 的瀏覽分頁搜尋 %s 即可購買。"
+L["|cff00ccffSGJ:|r Search for %s in ForeverForge's Browse tab to buy it."] = "|cff00ccffSGJ:|r 在 ForeverForge 的 Browse 分頁搜尋 %s 即可購買。"
 L["TSM: open Advanced Item Search first to search this exact suffix."] = "TSM：先開啟進階物品搜尋，才能搜尋這個確切的字尾。"
 L["|cff999999Pick a dungeon from the leaderboard|r"] = "|cff999999從排行榜選擇一座地城|r"
 L["|cffff0000(IGNORED)|r"] = "|cffff0000（已忽略）|r"

@@ -236,6 +236,7 @@ L["|cff00ccffSGJ:|r Waiting for server data (%d items)... Retrying automatically
 L["|cff00ccffSGJ:|r The Leveling Guide is still loading. Try again in a moment."] = "|cff00ccffSGJ:|r Leveling Guide를 아직 불러오는 중입니다. 잠시 후 다시 시도하세요."
 L["|cff00ccffSGJ:|r Search for %s in the Buy tab to buy it."] = "|cff00ccffSGJ:|r 구매 탭에서 %s 아이템을 검색해 구매하세요."
 L["|cff00ccffSGJ:|r Search for %s in TSM's Browse tab to buy it."] = "|cff00ccffSGJ:|r TSM의 경매 참관 탭에서 %s 아이템을 검색해 구매하세요."
+L["|cff00ccffSGJ:|r Search for %s in ForeverForge's Browse tab to buy it."] = "|cff00ccffSGJ:|r ForeverForge의 Browse 탭에서 %s 아이템을 검색해 구매하세요."
 L["TSM: open Advanced Item Search first to search this exact suffix."] = "TSM: 이 접미사만 검색하려면 먼저 고급 아이템 검색을 여세요."
 L["|cff999999Pick a dungeon from the leaderboard|r"] = "|cff999999순위표에서 던전을 고르세요|r"
 L["|cffff0000(IGNORED)|r"] = "|cffff0000(무시됨)|r"

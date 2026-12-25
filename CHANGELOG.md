@@ -1,5 +1,10 @@
 # Sharpie's Gear Judge [Roadmap] - Version History
 
+## 🚀 v3.8.0
+
+### ✨ New
+- **ForeverForge Auction support:** the Wish List panel now sits beside ForeverForge's Auction House window, follows it when you switch to Blizzard's window and back, and clicking a row searches the item in ForeverForge's Browse tab.
+
 ## 🚀 v3.7.2
 
 ### ✨ New
