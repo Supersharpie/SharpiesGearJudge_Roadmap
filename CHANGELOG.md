@@ -1,5 +1,13 @@
 # Sharpie's Gear Judge [Roadmap] - Version History
 
+## 🚀 v3.8.1
+
+### 🐛 Fixes
+- **Dungeon Set 0.5 variants (WoW Forever):** the 144 extra pieces sold by Mokvar and Deliana, such as Faceguard of Heroism, were missing. They show in the **Vendors** row for your class, with a note when you still need the set's quests. (Thanks, Lower!)
+- **Pix Xizzix (WoW Forever):** the belts, rings, trinkets, cloak and relics sold in Booty Bay for Tarnished Undermine Reals were missing too. They show with their token cost.
+- **Only Gear I Can Buy Now** also leaves out vendor gear whose quests you haven't done.
+- **Wish List at the Auction House:** entries for any item in a slot with a suffix, such as any cloak "of the Bear", found no auctions. They now search the item types your class can wear and wait for each listing's suffix.
+
 ## 🚀 v3.8.0
 
 ### ✨ New

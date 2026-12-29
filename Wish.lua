@@ -236,17 +236,61 @@ end
 local function BrowseSorts() return { Sort("Price", 0), Sort("Name", 1) } end
 local function ItemSorts() return { Sort("Buyout", 4), Sort("Bid", 3) } end
 
--- Auction House filters for a slot: item class (2 weapon, 4 armor) and inventory type.
-local SLOT_FILTERS = {
-    [1] = { { 4, 1 } }, [2] = { { 4, 2 } }, [3] = { { 4, 3 } }, [15] = { { 4, 16 } }, [5] = { { 4, 5 }, { 4, 20 } },
-    [9] = { { 4, 9 } }, [10] = { { 4, 10 } }, [6] = { { 4, 6 } }, [7] = { { 4, 7 } }, [8] = { { 4, 8 } },
-    [11] = { { 4, 11 } }, [12] = { { 4, 11 } }, [13] = { { 4, 12 } }, [14] = { { 4, 12 } },
-    [16] = { { 2, 13 }, { 2, 17 }, { 2, 21 } }, [17] = { { 2, 13 }, { 2, 22 }, { 4, 14 }, { 4, 23 } },
-    [18] = { { 2, 15 }, { 2, 25 }, { 2, 26 } },
-}
-local function ClassFilters(slotID)
+-- Auction House filters for a slot, as the game's own window sends them: always item class AND
+-- subclass (an armor slot without its armor type finds nothing). Armor: { 4, type, inventory type };
+-- weapons: { 2, type }, their slot checked on the results. Cloaks count as cloth.
+local function ArmorTypes(...)
     local t = {}
-    for _, f in ipairs(SLOT_FILTERS[slotID] or {}) do t[#t + 1] = { classID = f[1], inventoryType = f[2] } end
+    for sub = 1, 4 do for _, inv in ipairs({ ... }) do t[#t + 1] = { 4, sub, inv } end end
+    return t
+end
+local SLOT_FILTERS = {
+    [1] = ArmorTypes(1), [3] = ArmorTypes(3), [5] = ArmorTypes(5, 20), [6] = ArmorTypes(6), [7] = ArmorTypes(7),
+    [8] = ArmorTypes(8), [9] = ArmorTypes(9), [10] = ArmorTypes(10),
+    [2] = { { 4, 0, 2 } }, [15] = { { 4, 1, 16 } },
+    [11] = { { 4, 0, 11 } }, [12] = { { 4, 0, 11 } }, [13] = { { 4, 0, 12 } }, [14] = { { 4, 0, 12 } },
+    [16] = { { 2, 0 }, { 2, 1 }, { 2, 4 }, { 2, 5 }, { 2, 6 }, { 2, 7 }, { 2, 8 }, { 2, 10 }, { 2, 13 }, { 2, 15 } },
+    [17] = { { 4, 6 }, { 4, 0, 23 }, { 2, 0 }, { 2, 4 }, { 2, 7 }, { 2, 13 }, { 2, 15 } },
+    [18] = { { 2, 2 }, { 2, 3 }, { 2, 16 }, { 2, 18 }, { 2, 19 } },
+}
+-- Can your class use this item type at this level? (Plate and mail come at 40.)
+local ARMOR_TYPE = { WARRIOR = 4, PALADIN = 4, SHAMAN = 3, HUNTER = 3, ROGUE = 2, DRUID = 2 }
+local function DualWields(level)
+    local _, class = UnitClass("player")
+    if class == "ROGUE" then return true end
+    if (class == "WARRIOR" or class == "HUNTER") and level >= 20 then return true end
+    return Roadmap:CanDualWield() == true
+end
+local function TypeUsable(classID, sub, level, slot)
+    local _, class = UnitClass("player")
+    if classID == 2 then
+        if slot == 17 and not DualWields(level) then return false end -- a weapon in the off hand
+        local valid = SGJ.CurrentClass and SGJ.CurrentClass.ValidWeapons
+        return not valid or (valid[sub] and true or false)
+    end
+    if sub == 6 then return class == "WARRIOR" or class == "PALADIN" or class == "SHAMAN" end
+    if sub < 1 or sub > 4 then return true end
+    local best = ARMOR_TYPE[class] or 1
+    if best > 2 and level < 40 then best = best - 1 end
+    return sub <= best
+end
+-- The level a loose entry plans for, and whether it is for you: one made from an item you can't use is for another character.
+local function ForYou(w)
+    local level = math.max(UnitLevel("player") or 1, w.max or 1)
+    if w.itemID and GetItemInfoInstant then
+        local classID, sub = select(6, GetItemInfoInstant(w.itemID))
+        if (classID == 2 or classID == 4) and sub then return TypeUsable(classID, sub, level, w.slot), level end
+    end
+    return true, level
+end
+-- A loose entry's filters: only what you can wear, so other armor types don't use up its searches.
+-- An entry for another character keeps every type.
+local function ClassFilters(w)
+    local own, level = ForYou(w)
+    local t = {}
+    for _, f in ipairs(SLOT_FILTERS[w.slot] or {}) do
+        if not own or TypeUsable(f[1], f[2], level, w.slot) then t[#t + 1] = { classID = f[1], subClassID = f[2], inventoryType = f[3] } end
+    end
     return t
 end
 local PAIR = { [11] = 12, [12] = 11, [13] = 14, [14] = 13 }
@@ -263,29 +307,44 @@ local function WantedSuffixes(w)
     return s and { s } or nil
 end
 
--- Does a browse result's listing fit the entry?
+-- A listing's name, suffix included; nil while the game loads it (asking requests it).
+local function KeyName(key)
+    local ki = C_AuctionHouse.GetItemKeyInfo and C_AuctionHouse.GetItemKeyInfo(key)
+    return ki and ki.itemName or nil
+end
+
+-- Does an item for this slot go in the entry's slot? One-handers (a main hand slot) fit the off hand of a dual-wielder too.
+local function SlotFits(w, id)
+    local slot = SlotOf("item:" .. id)
+    if slot == w.slot or (slot and slot == PAIR[w.slot]) then return true end
+    if w.slot ~= 17 or not GetItemInfoInstant or select(4, GetItemInfoInstant(id)) ~= "INVTYPE_WEAPON" then return false end
+    local own, level = ForYou(w)
+    return not own or DualWields(level)
+end
+
+-- Does a browse result's listing fit the entry? Second value: its suffix can't be told yet.
 local function KeyFits(w, key)
     local id = key.itemID
     if w.loose then
-        if not (Roadmap.SuffixTree and Roadmap.SuffixTree(id)) then return false end
-        local slot = SlotOf("item:" .. id)
-        if slot ~= w.slot and slot ~= PAIR[w.slot] then return false end
+        if not (Roadmap.SuffixTree and Roadmap.SuffixTree(id)) or not SlotFits(w, id) then return false end
     elseif id ~= ItemID(w.link) then return false end
     -- A listing named with another suffix is skipped; one with no suffix in its name is searched.
     local want = WantedSuffixes(w)
-    local ki = C_AuctionHouse.GetItemKeyInfo and C_AuctionHouse.GetItemKeyInfo(key)
-    local name, base = ki and ki.itemName, GetItemInfo(id)
-    if want and name and base and name ~= base and not HasAny(name, want) then return false end
-    return true
+    if not want then return true end
+    local name, base = KeyName(key), GetItemInfo(id)
+    if name and HasAny(name, want) then return true end
+    if name and base and name ~= base then return false end
+    return true, not (name and base)
 end
 
 -- Does an auction's item fit the entry?
-local function LinkFits(w, link)
+local function LinkFits(w, link, key)
     if not link then return false end
     if w.loose then
-        if not HasAny(link:match("|h%[(.-)%]|h"), w.suffixes) then return false end
+        -- The listing's name settles it too: a link's own name can be empty until its item loads.
+        if not HasAny(link:match("|h%[(.-)%]|h"), w.suffixes) and not HasAny(KeyName(key), w.suffixes) then return false end
         local req = select(5, GetItemInfo(link))
-        return not req or (req >= (w.min or 0) and req <= (w.max or 999))
+        return not req or (math.max(req, 1) >= (w.min or 0) and req <= (w.max or 999)) -- no level needed: 0
     end
     if ItemID(link) ~= ItemID(w.link) then return false end
     return w.any or ItemKey(link) == w.key
@@ -294,14 +353,34 @@ end
 local Next
 -- Whose messages are out (the game answers in order): true = ours, false = someone else's (the game's
 -- favorites search on open, the player's own searches, Daylight UI's). Ours aren't sent while another's
--- is out, and result events in the same frame as another's answer aren't read as ours.
+-- is out, and result events in the same frame as another's answer aren't read as ours. A stopped search's
+-- message still out counts as another's (a table; dropped after 8 s, in case its answer never comes).
 local out, sending, foreignTail = {}, false, false
 local function ForeignOut()
-    for _, mine in ipairs(out) do if not mine then return true end end
+    for _, mine in ipairs(out) do if mine ~= true then return true end end
     return false
 end
+-- Each search is a run: timers of a stopped one do nothing, also when a new one has started.
+local runID = 0
+local function Later(delay, fn)
+    local id = runID
+    C_Timer.After(delay, function() if id == runID then fn() end end)
+end
+local function EndRun()
+    runID = runID + 1
+    for i = 1, #out do
+        if out[i] == true then
+            local old = {}
+            out[i] = old
+            C_Timer.After(8, function()
+                for k = #out, 1, -1 do if out[k] == old then table.remove(out, k) end end
+            end)
+        end
+    end
+end
 local function Done()
-    AHS.running, AHS.current, AHS.pending = false, nil, nil
+    EndRun()
+    AHS.running, AHS.current, AHS.pending, AHS.naming = false, nil, nil, nil
     wipe(AHS.queue)
     if Roadmap.RefreshWishAH then Roadmap.RefreshWishAH() end
 end
@@ -314,6 +393,49 @@ local function MoreWaiting(job, fn, ...)
     return ok and full == false
 end
 
+-- The listings of a browse are read and their names known: ask for more, or search them.
+local function EndNames(job)
+    local w, found, unnamed = job.wish, {}, {}
+    for _, r in ipairs(job.found) do
+        local fits, unknown = KeyFits(w, r.itemKey)
+        if fits then found[#found + 1] = r; unnamed[r] = unknown or nil end
+    end
+    if #found < MAX_KEYS and MoreWaiting(job, C_AuctionHouse.HasFullBrowseResults) then
+        table.insert(AHS.queue, 1, { kind = "morebrowse", wish = w, found = found, seen = job.seen, page = (job.page or 0) + 1 })
+        return
+    end
+    -- Listings whose suffix never loaded go last, so they can't use up the entry's searches.
+    table.sort(found, function(a, b)
+        if (unnamed[a] or false) ~= (unnamed[b] or false) then return not unnamed[a] end
+        return (a.minPrice or 0) < (b.minPrice or 0)
+    end)
+    -- The entry's listings are searched next, before the next entry.
+    for i = math.min(#found, MAX_KEYS), 1, -1 do
+        table.insert(AHS.queue, 1, { kind = "search", wish = w, key = found[i].itemKey })
+    end
+end
+
+-- Waits (up to NAME_TRIES x 0.25 s) for the game to load the listings' names.
+local NAME_TRIES = 8
+local function WaitNames(job)
+    AHS.naming = job
+    local waiting = false
+    if (job.tries or 0) < NAME_TRIES and not AHS.gone[job.wish] then
+        for _, r in ipairs(job.found) do -- all of them: each call requests that listing's name
+            local fits, unknown = KeyFits(job.wish, r.itemKey)
+            if fits and unknown then waiting = true end
+        end
+    end
+    if waiting then
+        job.tries = (job.tries or 0) + 1
+        Later(0.25, function() if AHS.naming == job then WaitNames(job) end end)
+        return
+    end
+    AHS.naming = nil
+    if not AHS.gone[job.wish] then pcall(EndNames, job) end
+    Next()
+end
+
 -- job.seen: results already read (each batch adds to the end of the game's list).
 local function OnBrowse(job)
     local w, found = job.wish, job.found or {}
@@ -323,15 +445,7 @@ local function OnBrowse(job)
         local r = results[i]
         if r.itemKey and KeyFits(w, r.itemKey) then found[#found + 1] = r end
     end
-    if #found < MAX_KEYS and MoreWaiting(job, C_AuctionHouse.HasFullBrowseResults) then
-        table.insert(AHS.queue, 1, { kind = "morebrowse", wish = w, found = found, seen = #results, page = (job.page or 0) + 1 })
-        return
-    end
-    table.sort(found, function(a, b) return (a.minPrice or 0) < (b.minPrice or 0) end)
-    -- The entry's listings are searched next, before the next entry.
-    for i = math.min(#found, MAX_KEYS), 1, -1 do
-        table.insert(AHS.queue, 1, { kind = "search", wish = w, key = found[i].itemKey })
-    end
+    table.insert(AHS.queue, 1, { kind = "names", wish = w, found = found, seen = #results, page = job.page })
 end
 
 local function OnSearch(job)
@@ -342,7 +456,7 @@ local function OnSearch(job)
     local got = job.got or false
     for i = (job.seen or 0) + 1, n do
         local r = C_AuctionHouse.GetItemSearchResultInfo(key, i)
-        if r and LinkFits(w, r.itemLink) then
+        if r and LinkFits(w, r.itemLink, key) then
             local price = r.buyoutAmount
             hits[#hits + 1] = { link = r.itemLink, price = price or r.bidAmount or r.minBid, bidOnly = not price, key = key, auctionID = r.auctionID }
             got = true
@@ -373,12 +487,13 @@ function Next()
     if job.wish ~= AHS.current then AHS.step = (AHS.step or 0) + 1 end
     AHS.current = job.wish
     if Roadmap.RefreshWishAH then Roadmap.RefreshWishAH() end
+    if job.kind == "names" then WaitNames(job); return end
     local function Send()
         if not (AHS.open and AHS.running) then return end
         if AHS.gone[job.wish] then Next(); return end -- taken off the list while waiting below
         if (C_AuctionHouse.IsThrottledMessageSystemReady and not C_AuctionHouse.IsThrottledMessageSystemReady())
             or ForeignOut() or foreignTail then
-            C_Timer.After(0.25, Send); return
+            Later(0.25, Send); return
         end
         local token = {}
         job.token = token
@@ -391,7 +506,7 @@ function Next()
             else C_AuctionHouse.SendSearchQuery(job.key, ItemSorts(), false) end
         end)
         sending = false
-        if not ok then C_Timer.After(0.1, Next); return end
+        if not ok then Later(0.1, Next); return end
         -- No answer: go on without it.
         C_Timer.After(8, function()
             if AHS.pending and AHS.pending.token == token then
@@ -405,11 +520,15 @@ end
 
 function Roadmap.StartWishSearch()
     if not (AHS.open and C_AuctionHouse and C_AuctionHouse.SendBrowseQuery) then return end
+    EndRun()
     wipe(AHS.queue); wipe(AHS.hits)
+    AHS.pending = nil
+    AHS.naming = nil
     AHS.missing, AHS.queued, AHS.step, AHS.current = {}, {}, 0, nil
     for _, w in ipairs(Wishes()) do
         if w.loose then
-            table.insert(AHS.queue, { kind = "browse", wish = w, query = { searchString = "", sorts = BrowseSorts(), minLevel = w.min, maxLevel = w.max, filters = {}, itemClassFilters = ClassFilters(w.slot) } })
+            local lo = (w.min or 1) > 1 and w.min or nil -- from level 1: items with no level requirement too
+            table.insert(AHS.queue, { kind = "browse", wish = w, query = { searchString = "", sorts = BrowseSorts(), minLevel = lo, maxLevel = w.max, filters = {}, itemClassFilters = ClassFilters(w) } })
         else
             local id = ItemID(w.link)
             local name = id and GetItemInfo(id)
@@ -441,7 +560,7 @@ ahEvents:SetScript("OnEvent", function(_, event, arg1)
         return
     elseif event == "AUCTION_HOUSE_THROTTLED_MESSAGE_RESPONSE_RECEIVED" then
         local mine = table.remove(out, 1)
-        if mine == false and not foreignTail then
+        if mine ~= nil and mine ~= true and not foreignTail then
             foreignTail = true
             C_Timer.After(0, function() foreignTail = false end)
         end
@@ -469,18 +588,18 @@ ahEvents:SetScript("OnEvent", function(_, event, arg1)
         -- Another's answer this frame: these results aren't ours.
         if not job or foreignTail then return end
         if job.kind == "browse" and event == "AUCTION_HOUSE_BROWSE_RESULTS_UPDATED" then
-            AHS.pending = nil; pcall(OnBrowse, job); C_Timer.After(0.05, Next)
+            AHS.pending = nil; pcall(OnBrowse, job); Later(0.05, Next)
         elseif job.kind == "browse" and event == "AUCTION_HOUSE_BROWSE_FAILURE" then
-            AHS.pending = nil; C_Timer.After(0.05, Next)
+            AHS.pending = nil; Later(0.05, Next)
         elseif job.kind == "search" and event == "ITEM_SEARCH_RESULTS_UPDATED" and SameKey(arg1, job.key) then
-            AHS.pending = nil; pcall(OnSearch, job); C_Timer.After(0.05, Next)
+            AHS.pending = nil; pcall(OnSearch, job); Later(0.05, Next)
         -- A further batch: answered with ..._ADDED (UPDATED taken too, in case the client sends that)
         elseif job.kind == "morebrowse" and (event == "AUCTION_HOUSE_BROWSE_RESULTS_ADDED" or event == "AUCTION_HOUSE_BROWSE_RESULTS_UPDATED") then
-            AHS.pending = nil; pcall(OnBrowse, job); C_Timer.After(0.05, Next)
+            AHS.pending = nil; pcall(OnBrowse, job); Later(0.05, Next)
         elseif job.kind == "morebrowse" and event == "AUCTION_HOUSE_BROWSE_FAILURE" then
-            AHS.pending = nil; EndBrowse(job); C_Timer.After(0.05, Next)
+            AHS.pending = nil; EndBrowse(job); Later(0.05, Next)
         elseif job.kind == "moresearch" and (event == "ITEM_SEARCH_RESULTS_ADDED" or event == "ITEM_SEARCH_RESULTS_UPDATED") and SameKey(arg1, job.key) then
-            AHS.pending = nil; pcall(OnSearch, job); C_Timer.After(0.05, Next)
+            AHS.pending = nil; pcall(OnSearch, job); Later(0.05, Next)
         end
     end
 end)

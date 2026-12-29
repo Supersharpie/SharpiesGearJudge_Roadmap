@@ -967,7 +967,7 @@ local function SourceOptions()
     -- Vendor and reputation gear: WoW Forever only (D7_Vendors_Forever.lua)
     if ns.VendorNPC then
         table.insert(opts, { key = "vendors", label = "Vendors and Reputation", tip = L["Include gear sold by vendors, such as reputation quartermasters, with its price and the reputation it needs."] .. " " .. L["Listed in the \"Vendors\" row of the leaderboard."] })
-        table.insert(opts, { key = "vendorsNow", label = "Only Gear I Can Buy Now", tip = L["Leave out vendor gear that needs more reputation or a higher PvP rank than you have."] })
+        table.insert(opts, { key = "vendorsNow", label = "Only Gear I Can Buy Now", tip = L["Leave out vendor gear that needs more reputation, a higher PvP rank or quests you haven't done."] })
     end
     -- Crafted gear: WoW Forever only (D8_Crafted_Forever.lua)
     if ns.CraftRecipe then
@@ -2395,9 +2395,10 @@ local function PlayerPvPRank()
     return r
 end
 
--- What stops this character buying it now: reputation text, PvP rank text (nil when nothing does).
+-- What stops this character buying it now: reputation text, PvP rank text, quest text (nil when nothing does).
+-- unlock (Dungeon Set 0.5 variants): the quests that reward the set's own piece for that slot; any one done will do.
 local function VendorGate(info)
-    local rep, rank
+    local rep, rank, quest
     if info.faction and info.standing then
         local cur, name = FactionStanding(info.faction)
         if not cur or cur < info.standing then
@@ -2413,11 +2414,26 @@ local function VendorGate(info)
         if type(rankName) ~= "string" then rankName = tostring(info.pvpRank) end
         rank = string.format(L["Requires PvP rank: %s"], rankName)
     end
-    return rep, rank
+    if info.unlock then
+        local done = false
+        for _, id in ipairs(info.unlock) do if QuestDone(id) then done = true; break end end
+        if not done then quest = L["Needs the Dungeon Set 0.5 quests"] end
+    end
+    return rep, rank, quest
 end
 function Roadmap.VendorCanBuyNow(info)
-    local rep, rank = VendorGate(info)
-    return not rep and not rank
+    local rep, rank, quest = VendorGate(info)
+    return not rep and not rank and not quest
+end
+
+-- "100 Tarnished Undermine Real": a vendor cost in a currency, by the game's own name for it.
+local function CurrencyText(id, amount)
+    local name
+    if C_CurrencyInfo and C_CurrencyInfo.GetCurrencyInfo then
+        local ok, d = pcall(C_CurrencyInfo.GetCurrencyInfo, id)
+        if ok and type(d) == "table" and type(d.name) == "string" and d.name ~= "" then name = d.name end
+    end
+    return string.format("%d %s", amount or 0, name or (id == 3469 and "Tarnished Undermine Real") or "?")
 end
 
 local function ZoneName(areaID)
@@ -2468,10 +2484,12 @@ function Roadmap.VendorSourceText(itemID, info)
         parts[#parts + 1] = zname
     end
     if info.price and info.price > 1 then parts[#parts + 1] = Roadmap.FormatMoney(info.price) end
+    if info.currency then parts[#parts + 1] = CurrencyText(info.currency, info.amount) end
     local text = table.concat(parts, ", ")
-    local rep, rank = VendorGate(info)
+    local rep, rank, quest = VendorGate(info)
     if rep then text = text .. " · " .. rep end
     if rank then text = text .. " · " .. rank end
+    if quest then text = text .. " · " .. quest end
     return text
 end
 
